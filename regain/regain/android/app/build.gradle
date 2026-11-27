@@ -42,11 +42,10 @@ android {
     }
 
     defaultConfig {
-        
+
         applicationId "com.regain.regain"
-        
-        
-        minSdkVersion flutter.minSdkVersion
+
+        minSdkVersion 21
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
@@ -54,8 +53,7 @@ android {
 
     buildTypes {
         release {
-            
-            
+
             signingConfig signingConfigs.debug
         }
     }
