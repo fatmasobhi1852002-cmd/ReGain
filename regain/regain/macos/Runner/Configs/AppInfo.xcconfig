@@ -1,0 +1,5 @@
+PRODUCT_NAME = regain
+
+PRODUCT_BUNDLE_IDENTIFIER = com.regain.regain
+
+PRODUCT_COPYRIGHT = Copyright © 2026 com.regain. All rights reserved.

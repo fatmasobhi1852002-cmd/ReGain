@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "375786108594",
+    "project_id": "regain-6a84714f",
+    "storage_bucket": "regain-6a84714f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:375786108594:android:63886d260c17d5f42b7bab",
+        "android_client_info": {
+          "package_name": "com.regain.regain"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIgbcvWzfOUwZ8PaZbUlEFZIu7UANGbMU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
