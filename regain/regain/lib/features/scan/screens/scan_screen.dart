@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import 'item_details_screen.dart';
@@ -34,6 +35,29 @@ class _ScanScreenState extends State<ScanScreen>
     super.dispose();
   }
 
+  /// يشغّل الـ scan (كاميرا أو معرض) ولو نجح يفتح شاشة التفاصيل.
+  Future<void> _scan(
+    BuildContext context,
+    ScanProvider provider,
+    ImageSource source,
+  ) async {
+    if (provider.isScanning) return;
+
+    final ok = await provider.scanItem(source: source);
+    if (!context.mounted) return;
+
+    if (ok) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ItemDetailsScreen()),
+      );
+    } else if (provider.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(provider.error!)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ScanProvider>();
@@ -59,7 +83,7 @@ class _ScanScreenState extends State<ScanScreen>
               const SizedBox(height: 14),
               _buildAlignHint(),
               const SizedBox(height: 12),
-              _buildResultLabel(width),
+              _buildResultLabel(width, provider),
               const SizedBox(height: 10),
               Expanded(
                 child: Center(
@@ -69,7 +93,7 @@ class _ScanScreenState extends State<ScanScreen>
                         width * 0.70,
                         constraints.maxHeight / 1.25,
                       );
-                      return _buildScanFrame(frameWidth);
+                      return _buildScanFrame(frameWidth, provider);
                     },
                   ),
                 ),
@@ -156,7 +180,10 @@ class _ScanScreenState extends State<ScanScreen>
     );
   }
 
-  Widget _buildResultLabel(double width) {
+  /// بيعرض نتيجة آخر scan حقيقية، أو "Ready to scan" لو لسه مفيش.
+  Widget _buildResultLabel(double width, ScanProvider provider) {
+    final item = provider.scannedItem;
+
     return Container(
       width: width * 0.82,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -166,41 +193,71 @@ class _ScanScreenState extends State<ScanScreen>
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            CircleAvatar(radius: 6, backgroundColor: ScanColors.primary),
-            SizedBox(width: 10),
-            Text(
-              'Plastic Bottle',
-              style: TextStyle(
-                color: ScanColors.textDark,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+        child: item == null
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircleAvatar(
+                    radius: 6,
+                    backgroundColor: ScanColors.textGrey,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    provider.isScanning ? 'Analyzing...' : 'Ready to scan',
+                    style: const TextStyle(
+                      color: ScanColors.textDark,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 6,
+                    backgroundColor: item.isRecyclable
+                        ? ScanColors.primary
+                        : ScanColors.textGrey,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    item.name,
+                    style: const TextStyle(
+                      color: ScanColors.textDark,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (item.resinCode != '—') ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      '(PET ${item.resinCode.replaceFirst(RegExp(r'^0'), '')})',
+                      style: const TextStyle(
+                        color: ScanColors.textGrey,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 14),
+                  Text(
+                    '${item.confidence.toStringAsFixed(0)}% Confidence',
+                    style: const TextStyle(
+                      color: ScanColors.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            SizedBox(width: 4),
-            Text(
-              '(PET 1)',
-              style: TextStyle(color: ScanColors.textGrey, fontSize: 15),
-            ),
-            SizedBox(width: 14),
-            Text(
-              '98% Confidence',
-              style: TextStyle(
-                color: ScanColors.primary,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
-  Widget _buildScanFrame(double frameWidth) {
+  Widget _buildScanFrame(double frameWidth, ScanProvider provider) {
     final frameHeight = frameWidth * 1.25;
+    final item = provider.scannedItem;
 
     return Container(
       width: frameWidth,
@@ -217,12 +274,17 @@ class _ScanScreenState extends State<ScanScreen>
         borderRadius: BorderRadius.circular(22),
         child: Stack(
           children: [
-            Center(
-              child: Icon(
-                Icons.water_drop_outlined,
-                size: frameWidth * 0.45,
-                color: Colors.white.withOpacity(0.55),
-              ),
+            // الصورة اللي اتصورت/اتختارت، أو أيقونة لو لسه مفيش
+            Positioned.fill(
+              child: provider.imageFile != null
+                  ? Image.file(provider.imageFile!, fit: BoxFit.cover)
+                  : Center(
+                      child: Icon(
+                        Icons.water_drop_outlined,
+                        size: frameWidth * 0.45,
+                        color: Colors.white.withOpacity(0.55),
+                      ),
+                    ),
             ),
             AnimatedBuilder(
               animation: _lineController,
@@ -248,39 +310,40 @@ class _ScanScreenState extends State<ScanScreen>
               },
             ),
             Positioned.fill(child: CustomPaint(painter: _CornersPainter())),
-            Positioned(
-              right: 12,
-              bottom: 16,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: ScanColors.textDark.withOpacity(0.75),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(
-                      Icons.recycling,
-                      color: ScanColors.neonGreen,
-                      size: 16,
-                    ),
-                    SizedBox(width: 5),
-                    Text(
-                      '+15 Eco-Pts',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+            if (item != null && item.greenPoints > 0)
+              Positioned(
+                right: 12,
+                bottom: 16,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ScanColors.textDark.withOpacity(0.75),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.recycling,
+                        color: ScanColors.neonGreen,
+                        size: 16,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 5),
+                      Text(
+                        '+${item.greenPoints} Eco-Pts',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -313,7 +376,7 @@ class _ScanScreenState extends State<ScanScreen>
           _sideButton(
             icon: Icons.photo_library_outlined,
             label: 'Library',
-            onTap: () {},
+            onTap: () => _scan(context, provider, ImageSource.gallery),
           ),
           _cameraButton(context, provider),
           _sideButton(
@@ -357,14 +420,7 @@ class _ScanScreenState extends State<ScanScreen>
 
   Widget _cameraButton(BuildContext context, ScanProvider provider) {
     return GestureDetector(
-      onTap: () async {
-        await provider.scanItem();
-        if (!context.mounted) return;
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const ItemDetailsScreen()),
-        );
-      },
+      onTap: () => _scan(context, provider, ImageSource.camera),
       child: Container(
         width: 84,
         height: 84,
