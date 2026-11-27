@@ -35,7 +35,7 @@ class _ScanScreenState extends State<ScanScreen>
     super.dispose();
   }
 
-  /// يشغّل الـ scan (كاميرا أو معرض) ولو نجح يفتح شاشة التفاصيل.
+
   Future<void> _scan(
     BuildContext context,
     ScanProvider provider,
@@ -180,7 +180,7 @@ class _ScanScreenState extends State<ScanScreen>
     );
   }
 
-  /// بيعرض نتيجة آخر scan حقيقية، أو "Ready to scan" لو لسه مفيش.
+  
   Widget _buildResultLabel(double width, ScanProvider provider) {
     final item = provider.scannedItem;
 
@@ -274,7 +274,7 @@ class _ScanScreenState extends State<ScanScreen>
         borderRadius: BorderRadius.circular(22),
         child: Stack(
           children: [
-            // الصورة اللي اتصورت/اتختارت، أو أيقونة لو لسه مفيش
+            
             Positioned.fill(
               child: provider.imageFile != null
                   ? Image.file(provider.imageFile!, fit: BoxFit.cover)
