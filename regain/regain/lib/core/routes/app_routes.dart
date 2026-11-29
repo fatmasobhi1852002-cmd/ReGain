@@ -10,10 +10,12 @@ import '../../features/onboarding/screens/onboarding_one_screen.dart';
 import '../../features/onboarding/screens/onboarding_three_screen.dart';
 import '../../features/onboarding/screens/onboarding_two_screen.dart';
 import '../../features/onboarding/screens/splash_screen.dart';
+import '../../features/onboarding/screens/auth_choice_screen.dart';
 import '../../features/map/screens/environmental_impact_screen.dart';
 import '../../features/map/screens/green_hub_details_screen.dart';
 import '../../features/scan/screens/item_details_screen.dart';
 import '../../features/scan/screens/scan_screen.dart';
+import '../../features/profile/screens/edit_profile_screen.dart';
 import '../widgets/main_shell.dart';
 import '../widgets/placeholder_screen.dart';
 
@@ -30,6 +32,7 @@ class AppRoutes {
   static const forgotPassword = '/forgot-password';
   static const verifyCode = '/verify-code';
   static const resetPassword = '/reset-password';
+  static const authChoice = '/auth-choice';
 
   static const shell = '/shell';
 
@@ -80,18 +83,21 @@ class AppRoutes {
               context,
               (email) => ResetPasswordScreen(email: email),
             ),
+        authChoice: (_) => const AuthChoiceScreen(),
         shell: (_) => const MainShell(),
         searchResults: (_) => const PlaceholderScreen('Search Results'),
         scan: (_) => const ScanScreen(),
         itemDetails: (_) => const ItemDetailsScreen(),
         scannedBatch: (_) => const PlaceholderScreen('Scanned Batch'),
-        addedToCollection: (_) => const PlaceholderScreen('Added To Collection'),
+        addedToCollection: (_) =>
+            const PlaceholderScreen('Added To Collection'),
         thankYou: (_) => const PlaceholderScreen('Thank You'),
-        collectionsHistory: (_) => const PlaceholderScreen('Collections History'),
+        collectionsHistory: (_) =>
+            const PlaceholderScreen('Collections History'),
         dropOffPoints: (_) => const DropOffPointsScreen(),
         greenHubDetails: (_) => const GreenHubDetailsScreen(),
         environmentalImpact: (_) => const EnvironmentalImpactScreen(),
-        editProfile: (_) => const PlaceholderScreen('Edit Profile'),
+        editProfile: (_) => const EditProfileScreen(),
         changePassword: (_) => const PlaceholderScreen('Change Password'),
       };
 }

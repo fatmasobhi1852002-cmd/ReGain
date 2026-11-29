@@ -41,7 +41,10 @@ class _OnboardingTemplateState extends State<OnboardingTemplate> {
 
   void _skip() {
     Navigator.pushNamedAndRemoveUntil(
-        context, AppRoutes.login, (route) => false);
+      context,
+      AppRoutes.authChoice,
+      (route) => false,
+    );
   }
 
   @override

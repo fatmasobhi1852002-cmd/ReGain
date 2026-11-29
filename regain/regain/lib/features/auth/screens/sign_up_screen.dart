@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/routes/app_routes.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../provider/auth_provider.dart';
-import 'login_screen.dart';
-
-
-
 
 String? _validateName(String? v) {
   if (v == null || v.trim().isEmpty) return 'Full name is required';
@@ -34,10 +31,6 @@ String? _validateConfirm(String? v, String original) {
   if (v != original) return 'Passwords do not match';
   return null;
 }
-
-
-
-
 
 const _green = Color(0xFF006B2D);
 const _bg = Color(0xFFEBFEF0);
@@ -102,7 +95,7 @@ class _SignUpViewState extends State<_SignUpView> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Account created ✅')));
-      
+
       _goToLogin();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -112,15 +105,11 @@ class _SignUpViewState extends State<_SignUpView> {
   }
 
   void _goToLogin() {
-    
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
-    }
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.login,
+      (_) => false,
+    );
   }
 
   @override
@@ -138,7 +127,11 @@ class _SignUpViewState extends State<_SignUpView> {
             size: 18,
             color: _textDark,
           ),
-          onPressed: () => Navigator.maybePop(context),
+          onPressed: () => Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.authChoice,
+            (route) => false,
+          ),
         ),
         title: Row(
           children: [
@@ -157,7 +150,6 @@ class _SignUpViewState extends State<_SignUpView> {
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            
             child: CircleAvatar(
               radius: 15,
               backgroundColor: Colors.white,
@@ -175,7 +167,6 @@ class _SignUpViewState extends State<_SignUpView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -216,8 +207,6 @@ class _SignUpViewState extends State<_SignUpView> {
                   style: TextStyle(color: Colors.black54),
                 ),
                 const SizedBox(height: 22),
-
-                
                 _label('Full Name'),
                 TextFormField(
                   controller: _nameCtrl,
@@ -225,33 +214,29 @@ class _SignUpViewState extends State<_SignUpView> {
                   textCapitalization: TextCapitalization.words,
                   validator: _validateName,
                   decoration: _inputDecoration(
-                    hint: 'Mario Romany',
+                    hint: 'Enter your full name',
                     prefix: Icons.person_outline,
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                
                 _label('Email Address'),
                 TextFormField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   validator: _validateEmail,
                   decoration: _inputDecoration(
-                    hint: 'mario.eco@example.com',
+                    hint: 'Enter your email address',
                     prefix: Icons.mail_outline,
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                
                 _label('Password'),
                 TextFormField(
                   controller: _passCtrl,
                   obscureText: _obscurePass,
                   validator: _validatePassword,
                   decoration: _inputDecoration(
-                    hint: '••••••••',
+                    hint: 'Enter your password',
                     prefix: Icons.lock_outline,
                     suffix: _eye(
                       _obscurePass,
@@ -260,15 +245,13 @@ class _SignUpViewState extends State<_SignUpView> {
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                
                 _label('Confirm Password'),
                 TextFormField(
                   controller: _confirmCtrl,
                   obscureText: _obscureConfirm,
                   validator: (v) => _validateConfirm(v, _passCtrl.text),
                   decoration: _inputDecoration(
-                    hint: '••••••••',
+                    hint: 'Confirm your password',
                     prefix: Icons.verified_user_outlined,
                     suffix: _eye(
                       _obscureConfirm,
@@ -277,8 +260,6 @@ class _SignUpViewState extends State<_SignUpView> {
                   ),
                 ),
                 const SizedBox(height: 14),
-
-                
                 Row(
                   children: [
                     Checkbox(
@@ -308,7 +289,6 @@ class _SignUpViewState extends State<_SignUpView> {
                           ),
                           children: const [
                             TextSpan(text: 'I agree to the '),
-                            
                             TextSpan(
                               text: 'Terms of Service',
                               style: TextStyle(
@@ -339,8 +319,6 @@ class _SignUpViewState extends State<_SignUpView> {
                     ),
                   ),
                 const SizedBox(height: 18),
-
-                
                 Consumer<AuthProvider>(
                   builder: (context, provider, _) {
                     final loading = provider.isLoading;
@@ -357,7 +335,6 @@ class _SignUpViewState extends State<_SignUpView> {
                           ),
                         ],
                       ),
-                      
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _green,
@@ -395,8 +372,6 @@ class _SignUpViewState extends State<_SignUpView> {
                   },
                 ),
                 const SizedBox(height: 22),
-
-                
                 Row(
                   children: const [
                     Expanded(child: Divider()),
@@ -426,8 +401,6 @@ class _SignUpViewState extends State<_SignUpView> {
                   ],
                 ),
                 const SizedBox(height: 20),
-
-                
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -456,32 +429,31 @@ class _SignUpViewState extends State<_SignUpView> {
   }
 
   Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 6),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-    ),
-  );
+        padding: const EdgeInsets.only(left: 4, bottom: 6),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      );
 
   Widget _eye(bool obscure, VoidCallback onTap) => IconButton(
-    icon: Icon(
-      obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-      color: Colors.black45,
-      size: 20,
-    ),
-    onPressed: onTap,
-  );
+        icon: Icon(
+          obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          color: Colors.black45,
+          size: 20,
+        ),
+        onPressed: onTap,
+      );
 
-  
   InputDecoration _inputDecoration({
     required String hint,
     required IconData prefix,
     Widget? suffix,
   }) {
     OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(30),
-      borderSide: BorderSide(color: c, width: w),
-    );
+          borderRadius: BorderRadius.circular(30),
+          borderSide: BorderSide(color: c, width: w),
+        );
 
     return InputDecoration(
       hintText: hint,
@@ -501,9 +473,7 @@ class _SignUpViewState extends State<_SignUpView> {
 
   Widget _socialButton(IconData icon, double size, Color color) {
     return InkWell(
-      onTap: () {
-        
-      },
+      onTap: () {},
       borderRadius: BorderRadius.circular(30),
       child: Container(
         width: 52,

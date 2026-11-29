@@ -69,11 +69,9 @@ class _MapScreenState extends State<MapScreen> {
   List<_MapLocation> get _visibleLocations {
     final query = _searchQuery.trim().toLowerCase();
     return _demoLocations.where((location) {
-      final matchesCategory =
-          _selectedCategoryIndex == null ||
+      final matchesCategory = _selectedCategoryIndex == null ||
           location.category == _categories[_selectedCategoryIndex!];
-      final matchesQuery =
-          query.isEmpty ||
+      final matchesQuery = query.isEmpty ||
           location.name.toLowerCase().contains(query) ||
           location.category.toLowerCase().contains(query);
       return matchesCategory && matchesQuery;
@@ -204,7 +202,7 @@ class _MapScreenState extends State<MapScreen> {
                         });
                       },
                       decoration: const InputDecoration(
-                        hintText: 'Search drop-off points...',
+                        hintText: 'Enter a drop-off location',
                         hintStyle: MapTextStyles.searchHint,
                         border: InputBorder.none,
                         isCollapsed: true,

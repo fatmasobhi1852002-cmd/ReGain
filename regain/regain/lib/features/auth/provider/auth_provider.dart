@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -75,6 +76,20 @@ class AuthProvider extends ChangeNotifier {
           password: password,
         );
         await credential.user?.updateDisplayName(name);
+        await credential.user?.reload();
+
+        final uid = credential.user?.uid;
+        if (uid != null) {
+          await FirebaseFirestore.instance.collection('users').doc(uid).set({
+            'name': name,
+            'email': email,
+            'phone': '',
+            'city': '',
+            'updatedAt': FieldValue.serverTimestamp(),
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }
+
         await credential.user?.sendEmailVerification();
       });
 

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -13,7 +14,7 @@ class ProfileScreen extends StatelessWidget {
     const user = MockData.user;
 
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: FirebaseAuth.instance.userChanges(),
       builder: (context, snapshot) {
         final account = snapshot.data;
         final name = account?.displayName?.trim();
@@ -34,18 +35,23 @@ class ProfileScreen extends StatelessWidget {
               CircleAvatar(
                 radius: 42,
                 backgroundColor: AppColors.mint,
-                child: Text(
-                  user.name.isEmpty
-                      ? '?'
-                      : displayName.isEmpty
-                          ? '?'
-                          : displayName[0].toUpperCase(),
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                backgroundImage: account?.photoURL == null
+                    ? null
+                    : NetworkImage(account!.photoURL!),
+                child: account?.photoURL != null
+                    ? null
+                    : Text(
+                        user.name.isEmpty
+                            ? '?'
+                            : displayName.isEmpty
+                                ? '?'
+                                : displayName[0].toUpperCase(),
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -65,16 +71,39 @@ class ProfileScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.phone_outlined),
-                      title: const Text('Phone'),
-                      subtitle: Text(user.phone),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.location_city_outlined),
-                      title: const Text('City'),
-                      subtitle: Text(user.city),
+                    StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                      stream: account == null
+                          ? null
+                          : FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(account.uid)
+                              .snapshots(),
+                      builder: (context, profileSnapshot) {
+                        final data = profileSnapshot.data?.data() ?? {};
+                        return Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.phone_outlined),
+                              title: const Text('Phone'),
+                              subtitle: Text(
+                                (data['phone'] as String?)?.isNotEmpty == true
+                                    ? data['phone'] as String
+                                    : user.phone,
+                              ),
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              leading: const Icon(Icons.location_city_outlined),
+                              title: const Text('City'),
+                              subtitle: Text(
+                                (data['city'] as String?)?.isNotEmpty == true
+                                    ? data['city'] as String
+                                    : user.city,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -91,6 +120,15 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
+              if (account != null)
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppRoutes.editProfile);
+                  },
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit Profile'),
+                ),
+              if (account != null) const SizedBox(height: 12),
               if (account != null)
                 OutlinedButton.icon(
                   onPressed: () async {

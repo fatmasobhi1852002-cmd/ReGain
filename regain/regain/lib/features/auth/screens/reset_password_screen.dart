@@ -5,9 +5,6 @@ import '../../../core/widgets/app_logo.dart';
 import '../provider/auth_provider.dart';
 import 'login_screen.dart';
 
-
-
-
 String? _validatePassword(String? v) {
   if (v == null || v.isEmpty) return 'Password is required';
   if (v.length < 8) return 'Minimum 8 characters';
@@ -22,7 +19,6 @@ String? _validateConfirm(String? v, String original) {
   return null;
 }
 
-
 int _strength(String v) {
   int s = 0;
   if (v.length >= 8) s++;
@@ -31,10 +27,6 @@ int _strength(String v) {
   if (v.contains(RegExp(r'[^A-Za-z0-9]'))) s++;
   return s;
 }
-
-
-
-
 
 const _green = Color(0xFF006B2D);
 const _bg = Color(0xFFEBFEF0);
@@ -89,7 +81,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Password reset successfully ✅')),
       );
-      
+
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -161,7 +153,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            
             child: CircleAvatar(
               radius: 15,
               backgroundColor: Colors.white,
@@ -179,7 +170,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                
                 Center(
                   child: SizedBox(
                     width: 96,
@@ -253,10 +243,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   ),
                 ),
                 const SizedBox(height: 22),
-
-                
                 _label('New Password'),
-                
                 TextFormField(
                   controller: _passCtrl,
                   obscureText: _obscurePass,
@@ -272,8 +259,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   ),
                 ),
                 const SizedBox(height: 10),
-
-                
                 Row(
                   children: [
                     Icon(
@@ -319,15 +304,13 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   }),
                 ),
                 const SizedBox(height: 16),
-
-                
                 _label('Confirm New Password'),
                 TextFormField(
                   controller: _confirmCtrl,
                   obscureText: _obscureConfirm,
                   validator: (v) => _validateConfirm(v, _passCtrl.text),
                   decoration: _inputDecoration(
-                    hint: 'Re-enter new password',
+                    hint: 'Confirm your new password',
                     prefix: Icons.verified_user_outlined,
                     suffix: _eye(
                       _obscureConfirm,
@@ -336,8 +319,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
@@ -357,8 +338,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   ),
                 ),
                 const SizedBox(height: 22),
-
-                
                 Consumer<AuthProvider>(
                   builder: (context, provider, _) {
                     final loading = provider.isLoading;
@@ -375,7 +354,6 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                           ),
                         ],
                       ),
-                      
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _green,
@@ -433,53 +411,55 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
   }
 
   Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 6),
-    child: Row(
-      children: [
-        Text(
-          text,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        padding: const EdgeInsets.only(left: 4, bottom: 6),
+        child: Row(
+          children: [
+            Text(
+              text,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                color: _green,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 6),
-        Container(
-          width: 5,
-          height: 5,
-          decoration: const BoxDecoration(
-            color: _green,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ],
-    ),
-  );
+      );
 
   Widget _requirement(String text, bool ok) => Row(
-    children: [
-      Container(
-        width: 20,
-        height: 20,
-        decoration: BoxDecoration(
-          color: ok ? const Color(0xFFCDEBD6) : Colors.black12,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(Icons.check, size: 13, color: ok ? _green : Colors.black38),
-      ),
-      const SizedBox(width: 10),
-      Text(
-        text,
-        style: TextStyle(fontSize: 12, color: ok ? _textDark : Colors.black54),
-      ),
-    ],
-  );
+        children: [
+          Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: ok ? const Color(0xFFCDEBD6) : Colors.black12,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.check,
+                size: 13, color: ok ? _green : Colors.black38),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            text,
+            style:
+                TextStyle(fontSize: 12, color: ok ? _textDark : Colors.black54),
+          ),
+        ],
+      );
 
   Widget _eye(bool obscure, VoidCallback onTap) => IconButton(
-    icon: Icon(
-      obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-      color: Colors.black45,
-      size: 20,
-    ),
-    onPressed: onTap,
-  );
+        icon: Icon(
+          obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          color: Colors.black45,
+          size: 20,
+        ),
+        onPressed: onTap,
+      );
 
   InputDecoration _inputDecoration({
     required String hint,
@@ -487,9 +467,9 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
     Widget? suffix,
   }) {
     OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(30),
-      borderSide: BorderSide(color: c, width: w),
-    );
+          borderRadius: BorderRadius.circular(30),
+          borderSide: BorderSide(color: c, width: w),
+        );
 
     return InputDecoration(
       hintText: hint,

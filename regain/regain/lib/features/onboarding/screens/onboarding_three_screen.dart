@@ -14,8 +14,10 @@ class OnboardingThreeScreen extends StatelessWidget {
       title: 'Together for a\nGreener Tomorrow',
       subtitle: 'Join a community building a cleaner, more sustainable future.',
       isLast: true,
-      onNext: () => Navigator.pushNamedAndRemoveUntil(
-          context, AppRoutes.signUp, (route) => false),
+      onNext: () => Navigator.pushNamed(
+        context,
+        AppRoutes.authChoice,
+      ),
     );
   }
 }

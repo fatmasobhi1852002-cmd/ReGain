@@ -212,7 +212,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                         validator: _validateEmail,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          hintText: 'mario.eco@example.com',
+                          hintText: 'Enter your email address',
                           hintStyle: const TextStyle(color: Colors.black38),
                           prefixIcon: const Icon(
                             Icons.mail_outline,
