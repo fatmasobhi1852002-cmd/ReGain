@@ -1,200 +1,104 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../core/data/mock_data.dart';
+import '../../../core/providers/nav_provider.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../data/home_mock_data.dart';
+import '../presentation/widgets/categories_section.dart';
+import '../presentation/widgets/daily_perk_card.dart';
+import '../presentation/widgets/diverted_summary_card.dart';
+import '../presentation/widgets/eco_tip_card.dart';
+import '../presentation/widgets/greeting_row.dart';
+import '../presentation/widgets/home_top_bar.dart';
+import '../presentation/widgets/nearby_section.dart';
+import '../presentation/widgets/search_field.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    const user = MockData.user;
-
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         final account = snapshot.data;
-        final name = account?.displayName?.trim();
-        final firstName = name == null || name.isEmpty
-            ? (account?.email?.split('@').first ?? user.name.split(' ').first)
-            : name.split(' ').first;
+        final displayName = account?.displayName?.trim();
+        final emailName = account?.email?.split('@').first;
+        final userName = displayName != null && displayName.isNotEmpty
+            ? displayName
+            : emailName != null && emailName.isNotEmpty
+                ? emailName
+                : HomeMockData.userName;
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(
-            backgroundColor: AppColors.background,
-            title: const Text('ReGain'),
-          ),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Text(
-                'Welcome back, $firstName!',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppColors.textDark,
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Ready to make a positive impact today?',
-                style: TextStyle(color: AppColors.textGrey),
-              ),
-              const SizedBox(height: 20),
-              _PointsCard(points: user.points, streakDays: user.streakDays),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _ActionCard(
-                      icon: Icons.qr_code_scanner_rounded,
-                      title: 'Scan an item',
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.scan),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _ActionCard(
-                      icon: Icons.location_on_outlined,
-                      title: 'Find a drop-off',
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.dropOffPoints,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Your impact',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.textDark,
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.recycling, color: AppColors.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          '${user.itemsRecycled} items recycled',
-                          style: const TextStyle(
-                            color: AppColors.textDark,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${user.dropOffs} drop-offs',
-                        style: const TextStyle(color: AppColors.textGrey),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.pushNamed(
-                  context,
-                  AppRoutes.environmentalImpact,
-                ),
-                icon: const Icon(Icons.eco_outlined),
-                label: const Text('View environmental impact'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _PointsCard extends StatelessWidget {
-  final int points;
-  final int streakDays;
-
-  const _PointsCard({required this.points, required this.streakDays});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.stars_rounded, color: Colors.white, size: 38),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                const Text('Your green points',
-                    style: TextStyle(color: Colors.white70)),
-                Text(
-                  '$points pts',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                HomeTopBar(
+                  onAvatarTap: () => context.read<NavProvider>().setIndex(3),
+                ),
+                const SizedBox(height: 12),
+                GreetingRow(
+                  userName: userName,
+                  streakDays: HomeMockData.streakDays,
+                ),
+                const SizedBox(height: 16),
+                SearchField(
+                  onFilterTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.searchResults,
                   ),
+                ),
+                const SizedBox(height: 16),
+                DailyPerkCard(
+                  onScanTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.scan),
+                ),
+                const SizedBox(height: 24),
+                CategoriesSection(
+                  categories: HomeMockData.categories,
+                  onViewAllTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.searchResults,
+                  ),
+                  onCategoryTap: (category) => Navigator.pushNamed(
+                    context,
+                    AppRoutes.searchResults,
+                    arguments: category.name,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                DivertedSummaryCard(
+                  divertedKg: HomeMockData.divertedKg,
+                  co2SavedKg: HomeMockData.co2SavedKg,
+                  onHistoryTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.collectionsHistory,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                NearbySection(
+                  point: HomeMockData.nearbyPoint,
+                  onMapViewTap: () => context.read<NavProvider>().setIndex(1),
+                  onDirectionsTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.dropOffPoints,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const EcoTipCard(
+                  title: 'Rinse Before You Drop',
+                  message: 'Clean plastics yield 15% higher recycling purity.',
                 ),
               ],
             ),
           ),
-          Column(
-            children: [
-              const Icon(Icons.local_fire_department, color: Colors.white),
-              Text('$streakDays days',
-                  style: const TextStyle(color: Colors.white)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Icon(icon, color: AppColors.primary, size: 30),
-              const SizedBox(height: 8),
-              Text(title, textAlign: TextAlign.center),
-            ],
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
