@@ -1,16 +1,16 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_logo.dart';
-import '../data/google_maps_ready.dart';
 
 enum _TravelMode { driving, walking }
 
@@ -36,8 +36,7 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
         'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
   );
   final _client = http.Client();
-  GoogleMapController? _controller;
-  late final Future<bool> _mapReady = ensureGoogleMapsReady();
+  final _controller = MapController();
   late RecyclingPoint? _destination = widget.destination;
   LatLng? _origin;
   List<LatLng> _route = const [];
@@ -53,6 +52,7 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
   @override
   void dispose() {
     _client.close();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -162,22 +162,11 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
   }
 
   Future<void> _fitRoute(List<LatLng> points) async {
-    final controller = _controller;
-    if (controller == null) return;
-    var south = points.first.latitude;
-    var north = south;
-    var west = points.first.longitude;
-    var east = west;
-    for (final point in points.skip(1)) {
-      south = math.min(south, point.latitude);
-      north = math.max(north, point.latitude);
-      west = math.min(west, point.longitude);
-      east = math.max(east, point.longitude);
-    }
-    await controller.animateCamera(CameraUpdate.newLatLngBounds(
-      LatLngBounds(
-          southwest: LatLng(south, west), northeast: LatLng(north, east)),
-      42,
+    if (!mounted) return;
+    _controller.fitCamera(CameraFit.coordinates(
+      coordinates: points,
+      padding: const EdgeInsets.all(42),
+      maxZoom: 16,
     ));
   }
 
@@ -198,8 +187,7 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
       _routeStatus = null;
     });
     if (point != null) {
-      _controller
-          ?.animateCamera(CameraUpdate.newLatLngZoom(point.location, 15));
+      _controller.move(point.location, 15);
     }
   }
 
@@ -241,10 +229,6 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
                     label: Text(material)),
             ]),
             TextButton(
-              onPressed: () => _openLink(point.googleMapsListing),
-              child: const Text('View location on Google Maps'),
-            ),
-            TextButton(
               onPressed: () => _openLink(point.source),
               child: const Text('Recycling source'),
             ),
@@ -254,10 +238,6 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
           minimum: const EdgeInsets.all(16),
           child: FilledButton.icon(
             onPressed: () {
-              if (_controller == null) {
-                _openLink(point.googleMapsListing);
-                return;
-              }
               Navigator.pop(sheet);
               setState(() => _listMode = false);
               _selectDestination(point);
@@ -283,97 +263,88 @@ class _RecyclingMapScreenState extends State<RecyclingMapScreen> {
             ),
           ],
         ),
-        body: FutureBuilder<bool>(
-          future: _mapReady,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.data != true || _listMode) {
-              return _locationsWithoutMap(context);
-            }
-            return Column(
-              children: [
-                _mapHeader(),
-                Expanded(
-                  child: GoogleMap(
-                    initialCameraPosition: CameraPosition(
-                      target: widget.destination?.location ?? _cairo,
-                      zoom: widget.destination == null ? 10.5 : 15,
-                    ),
-                    onMapCreated: (controller) =>
-                        setState(() => _controller = controller),
-                    zoomControlsEnabled: true,
-                    compassEnabled: true,
-                    mapToolbarEnabled: false,
-                    myLocationButtonEnabled: false,
-                    onTap: (point) {
-                      if (_destination != null && !_routing) _findRoute(point);
-                    },
-                    markers: {
-                      for (final point in _points)
-                        Marker(
-                          markerId: MarkerId(point.name),
-                          position: point.location,
-                          infoWindow: InfoWindow(title: point.name),
-                          onTap: () {
-                            if (!_routing) _showPoint(point);
-                          },
-                        ),
-                      if (_origin != null)
-                        Marker(
-                            markerId: const MarkerId('route-start'),
-                            position: _origin!,
-                            icon: BitmapDescriptor.defaultMarkerWithHue(
-                                BitmapDescriptor.hueAzure)),
-                    },
-                    polylines: {
-                      if (_route.isNotEmpty)
-                        Polyline(
-                            polylineId: const PolylineId('recycling-route'),
-                            points: _route,
-                            color: AppColors.primary,
-                            width: 6),
-                    },
-                  ),
-                ),
-                if (_destination != null)
-                  _routePanel(context)
-                else
-                  ListTile(
-                    leading:
-                        const Icon(Icons.recycling, color: AppColors.primary),
-                    title: Text(
-                        '${cairoRecyclingPoints.length} listed recycling locations'),
-                    subtitle: const Text(
-                        'Select a marker to check materials and directions.'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _browsePoints,
-                  ),
-              ],
-            );
-          },
+        body: Column(
+          children: [
+            _mapHeader(),
+            Expanded(
+              child: IndexedStack(
+                index: _listMode ? 1 : 0,
+                sizing: StackFit.expand,
+                children: [_buildMap(), _locationsList()],
+              ),
+            ),
+            if (!_listMode && _destination != null)
+              _routePanel(context)
+            else if (!_listMode)
+              ListTile(
+                leading: const Icon(Icons.recycling, color: AppColors.primary),
+                title: Text('${_points.length} listed recycling locations'),
+                subtitle:
+                    const Text('Tap a marker for details and directions.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _browsePoints,
+              ),
+          ],
         ),
       );
 
-  Widget _locationsWithoutMap(BuildContext context) => ListView(
+  Widget _buildMap() => FlutterMap(
+        mapController: _controller,
+        options: MapOptions(
+          initialCenter: widget.destination?.location ?? _cairo,
+          initialZoom: widget.destination == null ? 10.5 : 15,
+          maxZoom: 19,
+          onTap: (_, point) {
+            if (_destination != null && !_routing) _findRoute(point);
+          },
+        ),
+        children: [
+          TileLayer(
+            urlTemplate: const String.fromEnvironment(
+              'REGAIN_MAP_TILES',
+              defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            ),
+            userAgentPackageName: 'com.regain.regain',
+            tileProvider: kIsWeb ? null : _CachedMapTiles(),
+            maxNativeZoom: 19,
+            panBuffer: 0,
+          ),
+          if (_route.isNotEmpty)
+            PolylineLayer(polylines: [
+              Polyline(
+                  points: _route, color: AppColors.primary, strokeWidth: 6),
+            ]),
+          MarkerLayer(markers: [
+            for (final point in _points)
+              Marker(
+                point: point.location,
+                width: 44,
+                height: 44,
+                child: IconButton.filled(
+                  tooltip: point.name,
+                  onPressed: _routing ? null : () => _showPoint(point),
+                  icon: const Icon(Icons.recycling),
+                ),
+              ),
+            if (_origin case final origin?)
+              Marker(
+                point: origin,
+                width: 32,
+                height: 32,
+                child: const Icon(Icons.my_location, color: Colors.blue),
+              ),
+          ]),
+          SimpleAttributionWidget(
+            source: const Text('OpenStreetMap contributors'),
+            onTap: () =>
+                _openLink(Uri.https('www.openstreetmap.org', '/copyright')),
+          ),
+        ],
+      );
+
+  Widget _locationsList() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _mapHeader(),
-          if (publicGoogleMapPreview() case final Widget preview) ...[
-            Text('Citystars Google Maps preview',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            SizedBox(height: 230, child: preview),
-            const SizedBox(height: 8),
-          ],
-          ListTile(
-            leading: const Icon(Icons.map_outlined),
-            title: const Text('Google Maps is not connected yet'),
-            subtitle: Text(googleMapsConfigured
-                ? 'Check the Maps connection and try reopening this screen.'
-                : 'The in-app map needs a Google Maps key for this platform.'),
-          ),
           if (_points.isEmpty)
             const ListTile(title: Text('No saved locations yet')),
           for (final point in _points) _pointTile(point),
@@ -593,9 +564,11 @@ class RecyclingPoint {
   final List<String> materials;
   final Uri source;
   final String accessNote;
+}
 
-  Uri get googleMapsListing => Uri.https('www.google.com', '/maps/search/', {
-        'api': '1',
-        'query': '${location.latitude},${location.longitude}',
-      });
+class _CachedMapTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      CachedNetworkImageProvider(getTileUrl(coordinates, options),
+          headers: headers);
 }

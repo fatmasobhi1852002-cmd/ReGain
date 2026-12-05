@@ -44,9 +44,6 @@ android {
     defaultConfig {
 
         applicationId "com.regain.regain"
-        manifestPlaceholders.googleMapsApiKey =
-            localProperties.getProperty('google.maps.android.key') ?:
-            System.getenv('GOOGLE_MAPS_ANDROID_API_KEY') ?: ''
         manifestPlaceholders.facebookAppId =
             localProperties.getProperty('facebook.app.id') ?: ''
         manifestPlaceholders.facebookClientToken =
