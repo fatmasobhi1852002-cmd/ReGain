@@ -71,6 +71,18 @@ class _LoginViewState extends State<_LoginView> {
       _passCtrl.text,
       _remember,
     );
+    _finishSignIn(ok, provider);
+  }
+
+  Future<void> _signInWithSocial(SocialProvider method) async {
+    final provider = context.read<AuthProvider>();
+    if (provider.isLoading) return;
+    FocusScope.of(context).unfocus();
+    final ok = await provider.signInWithSocial(method);
+    _finishSignIn(ok, provider);
+  }
+
+  void _finishSignIn(bool ok, AuthProvider provider) {
     if (!mounted) return;
 
     if (ok) {
@@ -95,23 +107,11 @@ class _LoginViewState extends State<_LoginView> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            size: 18,
-            color: _textDark,
-          ),
-          onPressed: () => Navigator.pushNamedAndRemoveUntil(
-            context,
-            AppRoutes.authChoice,
-            (route) => false,
-          ),
-        ),
-        title: Row(
+        automaticallyImplyLeading: false,
+        title: const Row(
           children: [
-            const AppLogo(size: 26, borderRadius: 5),
-            const SizedBox(width: 8),
+            AppLogo(size: 26, borderRadius: 5),
+            SizedBox(width: 8),
             Text(
               'Authentication',
               style: TextStyle(
@@ -151,9 +151,9 @@ class _LoginViewState extends State<_LoginView> {
                     color: const Color(0xFFD6F5DF),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(Icons.eco, size: 13, color: _green),
                       SizedBox(width: 4),
                       Text(
@@ -194,7 +194,7 @@ class _LoginViewState extends State<_LoginView> {
                   onChanged: (v) =>
                       setState(() => _emailValid = _validateEmail(v) == null),
                   decoration: _inputDecoration(
-                    hint: 'Enter your email address',
+                    hint: 'Enter your email',
                     prefix: Icons.mail_outline,
                     suffix: _emailValid
                         ? const Icon(Icons.check_circle, color: _green)
@@ -341,10 +341,10 @@ class _LoginViewState extends State<_LoginView> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(
+                      const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
                               'STREAK WAITING',
                               style: TextStyle(
@@ -374,8 +374,8 @@ class _LoginViewState extends State<_LoginView> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                Row(
-                  children: const [
+                const Row(
+                  children: [
                     Expanded(child: Divider()),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
@@ -395,11 +395,14 @@ class _LoginViewState extends State<_LoginView> {
                       Icons.g_mobiledata,
                       34,
                       const Color(0xFFEA4335),
+                      SocialProvider.google,
                     ),
                     const SizedBox(width: 18),
-                    _socialButton(Icons.apple, 26, Colors.black),
+                    _socialButton(
+                        Icons.apple, 26, Colors.black, SocialProvider.apple),
                     const SizedBox(width: 18),
-                    _socialButton(Icons.facebook, 26, const Color(0xFF1877F2)),
+                    _socialButton(Icons.facebook, 26, const Color(0xFF1877F2),
+                        SocialProvider.facebook),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -461,25 +464,35 @@ class _LoginViewState extends State<_LoginView> {
     );
   }
 
-  Widget _socialButton(IconData icon, double size, Color color) {
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(30),
-      child: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+  Widget _socialButton(
+      IconData icon, double size, Color color, SocialProvider method) {
+    final loading = context.watch<AuthProvider>().isLoading;
+    final label = switch (method) {
+      SocialProvider.google => 'Sign in with Google',
+      SocialProvider.facebook => 'Sign in with Facebook',
+      SocialProvider.apple => 'Sign in with Apple',
+    };
+    return Tooltip(
+      message: label,
+      child: InkWell(
+        onTap: loading ? null : () => _signInWithSocial(method),
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Icon(icon, size: size, color: color),
         ),
-        child: Icon(icon, size: size, color: color),
       ),
     );
   }

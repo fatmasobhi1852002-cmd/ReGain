@@ -7,7 +7,7 @@ class AppColors {
   static const primaryDark = Color(0xFF064B25);
   static const primaryLight = Color(0xFF1FA055);
 
-  static const background = Color(0xFFE9F8EE);
+  static const background = Color(0xFFE8FBEE);
   static const mint = Color(0xFFD3F0DC);
   static const tile = Color(0xFFDDF2E3);
   static const surface = Colors.white;

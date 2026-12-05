@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
+
 import '../widgets/onboarding_template.dart';
 
 class OnboardingThreeScreen extends StatelessWidget {
@@ -11,13 +12,11 @@ class OnboardingThreeScreen extends StatelessWidget {
     return OnboardingTemplate(
       pageIndex: 2,
       icon: Icons.public_rounded,
-      title: 'Together for a\nGreener Tomorrow',
-      subtitle: 'Join a community building a cleaner, more sustainable future.',
-      isLast: true,
-      onNext: () => Navigator.pushNamed(
-        context,
-        AppRoutes.authChoice,
-      ),
+      title: 'Together for\na Greener Tomorrow',
+      subtitle:
+          'Small actions create big changes. Build a cleaner, healthier planet together.',
+      onNext: () => Navigator.pushNamedAndRemoveUntil(
+          context, AppRoutes.login, (_) => false),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/providers/nav_provider.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../provider/auth_provider.dart';
@@ -96,7 +97,8 @@ class _SignUpViewState extends State<_SignUpView> {
         context,
       ).showSnackBar(const SnackBar(content: Text('Account created ✅')));
 
-      _goToLogin();
+      context.read<NavProvider>().reset();
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.shell, (_) => false);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(provider.error ?? 'Something went wrong')),
@@ -129,14 +131,14 @@ class _SignUpViewState extends State<_SignUpView> {
           ),
           onPressed: () => Navigator.pushNamedAndRemoveUntil(
             context,
-            AppRoutes.authChoice,
+            AppRoutes.login,
             (route) => false,
           ),
         ),
-        title: Row(
+        title: const Row(
           children: [
-            const AppLogo(size: 26, borderRadius: 5),
-            const SizedBox(width: 8),
+            AppLogo(size: 26, borderRadius: 5),
+            SizedBox(width: 8),
             Text(
               'Authentication',
               style: TextStyle(
@@ -176,9 +178,9 @@ class _SignUpViewState extends State<_SignUpView> {
                     color: _chip,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(Icons.eco, size: 13, color: _green),
                       SizedBox(width: 4),
                       Text(
@@ -225,7 +227,7 @@ class _SignUpViewState extends State<_SignUpView> {
                   keyboardType: TextInputType.emailAddress,
                   validator: _validateEmail,
                   decoration: _inputDecoration(
-                    hint: 'Enter your email address',
+                    hint: 'ENTER YOUR EMAIL',
                     prefix: Icons.mail_outline,
                   ),
                 ),
@@ -280,14 +282,14 @@ class _SignUpViewState extends State<_SignUpView> {
                       }),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
+                    const Expanded(
                       child: Text.rich(
                         TextSpan(
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             color: Colors.black87,
                           ),
-                          children: const [
+                          children: [
                             TextSpan(text: 'I agree to the '),
                             TextSpan(
                               text: 'Terms of Service',
@@ -372,8 +374,8 @@ class _SignUpViewState extends State<_SignUpView> {
                   },
                 ),
                 const SizedBox(height: 22),
-                Row(
-                  children: const [
+                const Row(
+                  children: [
                     Expanded(child: Divider()),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),

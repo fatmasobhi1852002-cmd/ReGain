@@ -10,6 +10,7 @@ class ScannedItem {
   final String nearbyPoint;
   final String nearbyDistance;
   final bool isRecyclable;
+  final String detectedLabel;
 
   const ScannedItem({
     required this.name,
@@ -23,5 +24,6 @@ class ScannedItem {
     required this.nearbyPoint,
     required this.nearbyDistance,
     this.isRecyclable = true,
+    this.detectedLabel = '',
   });
 }

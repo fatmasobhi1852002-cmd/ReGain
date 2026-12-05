@@ -136,10 +136,10 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
           ),
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: Row(
+        title: const Row(
           children: [
-            const AppLogo(size: 26, borderRadius: 5),
-            const SizedBox(width: 8),
+            AppLogo(size: 26, borderRadius: 5),
+            SizedBox(width: 8),
             Text(
               'Authentication',
               style: TextStyle(
@@ -391,9 +391,9 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   },
                 ),
                 const SizedBox(height: 14),
-                Row(
+                const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
+                  children: [
                     Icon(Icons.lock_outline, size: 13, color: Colors.black45),
                     SizedBox(width: 6),
                     Text(

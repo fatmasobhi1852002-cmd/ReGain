@@ -1,6 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/routes/app_routes.dart';
+import '../../collection/provider/collection_provider.dart';
 import '../theme/scan_colors.dart';
 import '../provider/scan_provider.dart';
 import '../models/scanned_item.dart';
@@ -10,7 +13,8 @@ class ItemDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = context.watch<ScanProvider>().scannedItem;
+    final scan = context.watch<ScanProvider>();
+    final item = scan.scannedItem;
 
     
     if (item == null) {
@@ -32,7 +36,12 @@ class ItemDetailsScreen extends StatelessWidget {
             Expanded(
               child: Stack(
                 children: [
-                  _buildImageHeader(item),
+                  _buildImageHeader(
+                    item,
+                    scan.imageFile == null
+                        ? null
+                        : Image.file(scan.imageFile!, fit: BoxFit.cover),
+                  ),
                   _buildBottomSheet(context, item),
                 ],
               ),
@@ -95,7 +104,7 @@ class ItemDetailsScreen extends StatelessWidget {
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: ScanColors.softGreen,
               shape: BoxShape.circle,
             ),
@@ -111,7 +120,7 @@ class ItemDetailsScreen extends StatelessWidget {
   }
 
   
-  Widget _buildImageHeader(ScannedItem item) {
+  Widget _buildImageHeader(ScannedItem item, Widget? photo) {
     return Positioned(
       top: 0,
       left: 20,
@@ -130,13 +139,24 @@ class ItemDetailsScreen extends StatelessWidget {
           child: Stack(
             children: [
               
-              Center(
-                child: Icon(
-                  Icons.water_drop_outlined,
-                  size: 110,
-                  color: Colors.white.withOpacity(0.7),
+              if (photo != null)
+                Positioned.fill(child: photo)
+              else if (item.resinCode == '01')
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/pet_bottle.png',
+                    fit: BoxFit.cover,
+                    semanticLabel: 'PET bottle',
+                  ),
+                )
+              else
+                Center(
+                  child: Icon(
+                    Icons.recycling_rounded,
+                    size: 94,
+                    color: Colors.white.withOpacity(0.7),
+                  ),
                 ),
-              ),
 
               
               Positioned(
@@ -186,9 +206,9 @@ class ItemDetailsScreen extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(
                         Icons.check_circle,
                         color: ScanColors.primary,
@@ -196,7 +216,7 @@ class ItemDetailsScreen extends StatelessWidget {
                       ),
                       SizedBox(width: 5),
                       Text(
-                        'Verified Clean',
+                        'ML Kit photo label',
                         style: TextStyle(
                           color: ScanColors.textDark,
                           fontSize: 12,
@@ -254,15 +274,26 @@ class ItemDetailsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               _buildSubtitle(item),
               const SizedBox(height: 16),
-              _buildStatsRow(item),
+              if (item.detectedLabel.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text('ML Kit: ${item.detectedLabel}'),
+                ),
+              if (item.greenPoints > 0 || item.co2Offset > 0)
+                _buildStatsRow(item),
               const SizedBox(height: 14),
               _buildFunFact(item),
               const SizedBox(height: 20),
               _buildPrepSteps(item),
               const SizedBox(height: 12),
-              _buildNearbyPoint(item),
+              ListTile(
+                leading: const Icon(Icons.recycling),
+                title: const Text('Find a recycling point'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pushNamed(context, AppRoutes.dropOffPoints),
+              ),
               const SizedBox(height: 20),
-              _buildAddButton(context),
+              _buildAddButton(context, item),
               const SizedBox(height: 14),
               _buildRetake(context),
             ],
@@ -293,13 +324,13 @@ class ItemDetailsScreen extends StatelessWidget {
               color: ScanColors.primary,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Row(
+            child: const Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Icon(Icons.check_circle, color: Colors.white, size: 16),
                 SizedBox(width: 5),
                 Text(
-                  'Recyclable',
+                  'Possible recyclable',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -562,66 +593,20 @@ class ItemDetailsScreen extends StatelessWidget {
   }
 
   
-  Widget _buildNearbyPoint(ScannedItem item) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ScanColors.cardBg.withOpacity(0.7),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.navigation_outlined,
-            color: ScanColors.primary,
-            size: 22,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.nearbyPoint,
-                  style: const TextStyle(
-                    color: ScanColors.textDark,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${item.nearbyDistance} • Accepts PET bottles',
-                  style: const TextStyle(
-                    color: ScanColors.textGrey,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Text(
-            'Open',
-            style: TextStyle(
-              color: ScanColors.primary,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  
-  Widget _buildAddButton(BuildContext context) {
+  Widget _buildAddButton(BuildContext context, ScannedItem item) {
     return SizedBox(
       width: double.infinity,
       height: 56,
       child: ElevatedButton(
-        onPressed: () {
-          
-        },
+        onPressed: item.isRecyclable
+            ? () {
+                final accountId = FirebaseAuth.instance.currentUser?.uid ?? '';
+                final entry = context.read<CollectionProvider>().add(accountId, item);
+                Navigator.pushNamed(
+                  context, AppRoutes.addedToCollection, arguments: entry,
+                );
+              }
+            : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: ScanColors.primary,
           foregroundColor: Colors.white,
@@ -630,9 +615,9 @@ class ItemDetailsScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
           ),
         ),
-        child: Row(
+        child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
+          children: [
             Text(
               'Add to Collection',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
@@ -653,9 +638,9 @@ class ItemDetailsScreen extends StatelessWidget {
           context.read<ScanProvider>().clearScan();
           Navigator.maybePop(context);
         },
-        child: Row(
+        child: const Row(
           mainAxisSize: MainAxisSize.min,
-          children: const [
+          children: [
             Icon(
               Icons.photo_camera_outlined,
               color: ScanColors.textGrey,

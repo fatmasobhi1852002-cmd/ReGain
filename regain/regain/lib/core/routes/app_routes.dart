@@ -5,24 +5,30 @@ import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/reset_password_screen.dart';
 import '../../features/auth/screens/sign_up_screen.dart';
 import '../../features/auth/screens/verify_code_screen.dart';
-import '../../features/map/screens/drop_off_points_screen.dart';
+import '../../features/home/screens/search_results_screen.dart';
+import '../../features/collection/provider/collection_provider.dart';
+import '../../features/collection/screens/added_to_collection_screen.dart';
+import '../../features/collection/screens/collections_history_screen.dart';
+import '../../features/collection/screens/scanned_batch_screen.dart';
+import '../../features/collection/screens/thank_you_screen.dart';
+import '../../features/map/screens/recycling_map_screen.dart';
 import '../../features/onboarding/screens/onboarding_one_screen.dart';
 import '../../features/onboarding/screens/onboarding_three_screen.dart';
 import '../../features/onboarding/screens/onboarding_two_screen.dart';
 import '../../features/onboarding/screens/splash_screen.dart';
-import '../../features/onboarding/screens/auth_choice_screen.dart';
 import '../../features/map/screens/environmental_impact_screen.dart';
 import '../../features/map/screens/green_hub_details_screen.dart';
 import '../../features/scan/screens/item_details_screen.dart';
 import '../../features/scan/screens/scan_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
+import '../../features/profile/screens/change_password_screen.dart';
 import '../widgets/main_shell.dart';
-import '../widgets/placeholder_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
 
   static const splash = '/';
+  static const intro = '/intro';
   static const onboardingOne = '/onboarding-1';
   static const onboardingTwo = '/onboarding-2';
   static const onboardingThree = '/onboarding-3';
@@ -69,6 +75,7 @@ class AppRoutes {
 
   static Map<String, WidgetBuilder> get routes => {
         splash: (_) => const SplashScreen(),
+        intro: (_) => const SplashScreen(),
         onboardingOne: (_) => const OnboardingOneScreen(),
         onboardingTwo: (_) => const OnboardingTwoScreen(),
         onboardingThree: (_) => const OnboardingThreeScreen(),
@@ -83,21 +90,37 @@ class AppRoutes {
               context,
               (email) => ResetPasswordScreen(email: email),
             ),
-        authChoice: (_) => const AuthChoiceScreen(),
+        authChoice: (_) => const LoginScreen(),
         shell: (_) => const MainShell(),
-        searchResults: (_) => const PlaceholderScreen('Search Results'),
+        searchResults: (context) {
+          final query = ModalRoute.of(context)?.settings.arguments;
+          return SearchResultsScreen(query: query is String ? query : '');
+        },
         scan: (_) => const ScanScreen(),
         itemDetails: (_) => const ItemDetailsScreen(),
-        scannedBatch: (_) => const PlaceholderScreen('Scanned Batch'),
-        addedToCollection: (_) =>
-            const PlaceholderScreen('Added To Collection'),
-        thankYou: (_) => const PlaceholderScreen('Thank You'),
-        collectionsHistory: (_) =>
-            const PlaceholderScreen('Collections History'),
-        dropOffPoints: (_) => const DropOffPointsScreen(),
+        scannedBatch: (context) {
+          final entry = ModalRoute.of(context)?.settings.arguments;
+          return entry is CollectionEntry
+              ? ScannedBatchScreen(entry: entry)
+              : const CollectionsHistoryScreen();
+        },
+        addedToCollection: (context) {
+          final entry = ModalRoute.of(context)?.settings.arguments;
+          return entry is CollectionEntry
+              ? AddedToCollectionScreen(entry: entry)
+              : const CollectionsHistoryScreen();
+        },
+        thankYou: (_) => const ThankYouScreen(),
+        collectionsHistory: (_) => const CollectionsHistoryScreen(),
+        dropOffPoints: (context) {
+          final destination = ModalRoute.of(context)?.settings.arguments;
+          return RecyclingMapScreen(
+            destination: destination is RecyclingPoint ? destination : null,
+          );
+        },
         greenHubDetails: (_) => const GreenHubDetailsScreen(),
         environmentalImpact: (_) => const EnvironmentalImpactScreen(),
         editProfile: (_) => const EditProfileScreen(),
-        changePassword: (_) => const PlaceholderScreen('Change Password'),
+        changePassword: (_) => const ChangePasswordScreen(),
       };
 }

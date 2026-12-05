@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -5,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../../../core/providers/nav_provider.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../map/screens/recycling_map_screen.dart';
 import '../data/home_mock_data.dart';
+import '../models/drop_off_point.dart';
 import '../presentation/widgets/categories_section.dart';
 import '../presentation/widgets/daily_perk_card.dart';
 import '../presentation/widgets/diverted_summary_card.dart';
@@ -23,14 +26,14 @@ class HomeScreen extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        final account = snapshot.data;
+        final account = snapshot.data ?? FirebaseAuth.instance.currentUser;
         final displayName = account?.displayName?.trim();
         final emailName = account?.email?.split('@').first;
         final userName = displayName != null && displayName.isNotEmpty
             ? displayName
             : emailName != null && emailName.isNotEmpty
                 ? emailName
-                : HomeMockData.userName;
+                : 'Recycler';
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -48,6 +51,11 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 SearchField(
+                  onSubmitted: (query) => Navigator.pushNamed(
+                    context,
+                    AppRoutes.searchResults,
+                    arguments: query.trim(),
+                  ),
                   onFilterTap: () => Navigator.pushNamed(
                     context,
                     AppRoutes.searchResults,
@@ -55,8 +63,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 DailyPerkCard(
-                  onScanTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.scan),
+                  onScanTap: () => Navigator.pushNamed(context, AppRoutes.scan),
                 ),
                 const SizedBox(height: 24),
                 CategoriesSection(
@@ -81,14 +88,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                NearbySection(
-                  point: HomeMockData.nearbyPoint,
-                  onMapViewTap: () => context.read<NavProvider>().setIndex(1),
-                  onDirectionsTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.dropOffPoints,
-                  ),
-                ),
+                _nearby(context, account),
                 const SizedBox(height: 16),
                 const EcoTipCard(
                   title: 'Rinse Before You Drop',
@@ -97,6 +97,56 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _nearby(BuildContext context, User? account) {
+    final site = cairoRecyclingPoints[1];
+    final profile = account == null
+        ? null
+        : FirebaseFirestore.instance.collection('users').doc(account.uid);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: profile?.snapshots(),
+      builder: (context, snapshot) {
+        final saved = snapshot.data?.data()?['savedLocations'];
+        final bookmarked = saved is List && saved.contains(site.name);
+        return NearbySection(
+          point: DropOffPoint(
+            name: site.name,
+            imagePath: 'assets/images/green_hub.png',
+            illustrativePhoto: true,
+            materials: [
+              for (final material in site.materials)
+                MaterialTag(material, AppColors.primary),
+            ],
+          ),
+          onMapViewTap: () => context.read<NavProvider>().setIndex(1),
+          onDirectionsTap: () => Navigator.pushNamed(
+            context,
+            AppRoutes.dropOffPoints,
+            arguments: site,
+          ),
+          bookmarked: bookmarked,
+          onBookmarkTap: profile == null
+              ? null
+              : () async {
+                  try {
+                    await profile.set({
+                      'savedLocations': bookmarked
+                          ? FieldValue.arrayRemove([site.name])
+                          : FieldValue.arrayUnion([site.name]),
+                    }, SetOptions(merge: true));
+                  } on FirebaseException {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Could not update saved locations.')),
+                      );
+                    }
+                  }
+                },
         );
       },
     );

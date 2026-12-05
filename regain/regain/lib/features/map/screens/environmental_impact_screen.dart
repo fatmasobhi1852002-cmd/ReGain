@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/navigation/app_tab_navigation.dart';
 import '../constants/map_colors.dart';
-import 'drop_off_points_screen.dart';
+import 'recycling_map_screen.dart';
 
 class EnvironmentalImpactScreen extends StatefulWidget {
   const EnvironmentalImpactScreen({super.key});
@@ -409,7 +409,7 @@ class _EnvironmentalImpactScreenState extends State<EnvironmentalImpactScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: Image.asset(
-              'assets/Regain Eco Renewal Logo.png',
+              'assets/images/impact_seedling.png',
               width: 42,
               height: 42,
               fit: BoxFit.cover,
@@ -537,15 +537,15 @@ class _EnvironmentalImpactScreenState extends State<EnvironmentalImpactScreen> {
               color: MapColors.lightGreen,
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Row(
+            child: const Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.verified_user_rounded,
                   color: MapColors.primaryGreen,
                   size: 18,
                 ),
-                const SizedBox(width: 7),
-                const Expanded(
+                SizedBox(width: 7),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -568,7 +568,7 @@ class _EnvironmentalImpactScreenState extends State<EnvironmentalImpactScreen> {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.verified_rounded,
                   color: MapColors.primaryGreen,
                   size: 14,
@@ -762,7 +762,7 @@ class _EnvironmentalImpactScreenState extends State<EnvironmentalImpactScreen> {
             const SizedBox(height: 1),
             Text(
               label,
-              style: TextStyle(color: MapColors.bodyText, fontSize: 7),
+              style: const TextStyle(color: MapColors.bodyText, fontSize: 7),
             ),
           ],
         ),
@@ -819,7 +819,7 @@ class _EnvironmentalImpactScreenState extends State<EnvironmentalImpactScreen> {
 
   void _openDropOffPoints() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const DropOffPointsScreen()),
+      MaterialPageRoute<void>(builder: (_) => const RecyclingMapScreen()),
     );
   }
 

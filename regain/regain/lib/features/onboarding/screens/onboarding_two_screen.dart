@@ -13,7 +13,7 @@ class OnboardingTwoScreen extends StatelessWidget {
       icon: Icons.card_giftcard_rounded,
       title: 'Earn Rewards\nMake a Difference',
       subtitle:
-          'Recycle more, earn points, and enjoy rewards for every small step.',
+          'Recycle, earn rewards, and help build a cleaner, greener future.',
       onNext: () => Navigator.pushNamed(context, AppRoutes.onboardingThree),
     );
   }

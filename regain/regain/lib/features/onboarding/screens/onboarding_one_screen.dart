@@ -13,7 +13,7 @@ class OnboardingOneScreen extends StatelessWidget {
       icon: Icons.eco_rounded,
       title: 'Turn Waste\nInto Value',
       subtitle:
-          'Give everyday waste a second life by recycling it the right way.',
+          'Recycle your everyday waste, earn rewards, and make a cleaner, greener world.',
       onNext: () => Navigator.pushNamed(context, AppRoutes.onboardingTwo),
     );
   }

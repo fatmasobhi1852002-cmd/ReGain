@@ -8,11 +8,13 @@ class NearbyDropOffCard extends StatelessWidget {
     required this.point,
     this.onDirectionsTap,
     this.onBookmarkTap,
+    this.bookmarked = false,
   });
 
   final DropOffPoint point;
   final VoidCallback? onDirectionsTap;
   final VoidCallback? onBookmarkTap;
+  final bool bookmarked;
 
   @override
   Widget build(BuildContext context) {
@@ -85,21 +87,18 @@ class NearbyDropOffCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    InkWell(
-                      onTap: onBookmarkTap,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.tile,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(Icons.bookmark_border,
-                            color: AppColors.textDark),
+                    if (onBookmarkTap != null) ...[
+                      const SizedBox(width: 10),
+                      IconButton.filledTonal(
+                        tooltip: bookmarked
+                            ? 'Remove saved location'
+                            : 'Save location',
+                        onPressed: onBookmarkTap,
+                        icon: Icon(bookmarked
+                            ? Icons.bookmark
+                            : Icons.bookmark_border),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],
@@ -124,8 +123,8 @@ class NearbyDropOffCard extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
                 color: AppColors.primary.withAlpha(70),
-                child: const Icon(Icons.storefront,
-                    size: 48, color: Colors.white),
+                child:
+                    const Icon(Icons.storefront, size: 48, color: Colors.white),
               ),
             ),
             const DecoratedBox(
@@ -137,23 +136,29 @@ class NearbyDropOffCard extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              left: 12,
-              top: 12,
-              child: _OverlayChip(
-                icon: Icons.near_me_outlined,
-                text: '${point.distanceKm} km away',
+            if (point.distanceKm != null || point.illustrativePhoto)
+              Positioned(
+                left: 12,
+                top: 12,
+                child: _OverlayChip(
+                  icon: point.illustrativePhoto
+                      ? Icons.image_outlined
+                      : Icons.near_me_outlined,
+                  text: point.illustrativePhoto
+                      ? 'Illustrative photo'
+                      : '${point.distanceKm} km away',
+                ),
               ),
-            ),
-            Positioned(
-              right: 12,
-              top: 12,
-              child: _OverlayChip(
-                icon: Icons.star_rounded,
-                iconColor: AppColors.gold,
-                text: '${point.rating} (${point.reviewsCount})',
+            if (point.rating != null && point.reviewsCount != null)
+              Positioned(
+                right: 12,
+                top: 12,
+                child: _OverlayChip(
+                  icon: Icons.star_rounded,
+                  iconColor: AppColors.gold,
+                  text: '${point.rating} (${point.reviewsCount})',
+                ),
               ),
-            ),
             Positioned(
               left: 14,
               bottom: 12,
@@ -171,18 +176,19 @@ class NearbyDropOffCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Row(
-                    children: [
-                      const Icon(Icons.access_time,
-                          size: 14, color: Colors.white),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Open until ${point.openUntil}',
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 13),
-                      ),
-                    ],
-                  ),
+                  if (point.openUntil != null)
+                    Row(
+                      children: [
+                        const Icon(Icons.access_time,
+                            size: 14, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Open until ${point.openUntil}',
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 13),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

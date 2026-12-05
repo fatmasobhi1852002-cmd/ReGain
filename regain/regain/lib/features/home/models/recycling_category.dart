@@ -5,11 +5,11 @@ class RecyclingCategory {
     required this.name,
     required this.itemsCount,
     required this.icon,
-    required this.dotColor,
+    required this.imagePath,
   });
 
   final String name;
   final int itemsCount;
   final IconData icon;
-  final Color dotColor;
+  final String imagePath;
 }

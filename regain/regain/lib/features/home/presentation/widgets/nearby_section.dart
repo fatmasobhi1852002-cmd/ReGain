@@ -10,11 +10,15 @@ class NearbySection extends StatelessWidget {
     required this.point,
     this.onMapViewTap,
     this.onDirectionsTap,
+    this.onBookmarkTap,
+    this.bookmarked = false,
   });
 
   final DropOffPoint point;
   final VoidCallback? onMapViewTap;
   final VoidCallback? onDirectionsTap;
+  final VoidCallback? onBookmarkTap;
+  final bool bookmarked;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +32,12 @@ class NearbySection extends StatelessWidget {
           onActionTap: onMapViewTap,
         ),
         const SizedBox(height: 12),
-        NearbyDropOffCard(point: point, onDirectionsTap: onDirectionsTap),
+        NearbyDropOffCard(
+          point: point,
+          onDirectionsTap: onDirectionsTap,
+          onBookmarkTap: onBookmarkTap,
+          bookmarked: bookmarked,
+        ),
       ],
     );
   }

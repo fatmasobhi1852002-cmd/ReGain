@@ -151,10 +151,10 @@ class _VerifyCodeViewState extends State<_VerifyCodeView> {
           ),
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: Row(
+        title: const Row(
           children: [
-            const AppLogo(size: 26, borderRadius: 5),
-            const SizedBox(width: 8),
+            AppLogo(size: 26, borderRadius: 5),
+            SizedBox(width: 8),
             Text(
               'Authentication',
               style: TextStyle(
@@ -427,8 +427,8 @@ class _VerifyCodeViewState extends State<_VerifyCodeView> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Row(
-                  children: const [
+                child: const Row(
+                  children: [
                     CircleAvatar(
                       radius: 17,
                       backgroundColor: _amberSoft,

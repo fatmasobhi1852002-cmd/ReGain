@@ -17,25 +17,25 @@ class HomeMockData {
       name: 'Plastic',
       itemsCount: 25,
       icon: Icons.local_drink_outlined,
-      dotColor: AppColors.primary,
+      imagePath: 'assets/images/category-plastic.jpg',
     ),
     RecyclingCategory(
       name: 'Paper',
       itemsCount: 18,
       icon: Icons.inventory_2_outlined,
-      dotColor: AppColors.gold,
+      imagePath: 'assets/images/category-paper.jpg',
     ),
     RecyclingCategory(
       name: 'Metal',
       itemsCount: 12,
       icon: Icons.recycling_rounded,
-      dotColor: Color(0xFF4F7F62),
+      imagePath: 'assets/images/category-metal.jpg',
     ),
     RecyclingCategory(
       name: 'Glass',
       itemsCount: 8,
       icon: Icons.wine_bar_outlined,
-      dotColor: AppColors.mint,
+      imagePath: 'assets/images/category-glass.jpg',
     ),
   ];
 

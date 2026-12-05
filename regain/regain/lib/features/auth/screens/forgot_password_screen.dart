@@ -102,10 +102,10 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           ),
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: Row(
+        title: const Row(
           children: [
-            const AppLogo(size: 26, borderRadius: 5),
-            const SizedBox(width: 8),
+            AppLogo(size: 26, borderRadius: 5),
+            SizedBox(width: 8),
             Text(
               'Authentication',
               style: TextStyle(
@@ -212,7 +212,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                         validator: _validateEmail,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          hintText: 'Enter your email address',
+                          hintText: 'ENTER YOUR EMAIL',
                           hintStyle: const TextStyle(color: Colors.black38),
                           prefixIcon: const Icon(
                             Icons.mail_outline,
@@ -257,8 +257,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: const [
+                      const Row(
+                        children: [
                           Icon(
                             Icons.history_toggle_off,
                             size: 14,
@@ -340,9 +340,9 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                     color: _fieldFill,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Row(
+                  child: const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       CircleAvatar(
                         radius: 17,
                         backgroundColor: _amberSoft,

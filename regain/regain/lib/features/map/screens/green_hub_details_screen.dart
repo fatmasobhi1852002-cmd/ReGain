@@ -139,7 +139,11 @@ class _GreenHubDetailsScreenState extends State<GreenHubDetailsScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              const CustomPaint(painter: _HubIllustrationPainter()),
+              Image.asset(
+                'assets/images/hub_front.png',
+                fit: BoxFit.cover,
+                semanticLabel: 'Green Hub Central',
+              ),
               Positioned(
                 left: 10,
                 top: 10,
@@ -273,7 +277,7 @@ class _GreenHubDetailsScreenState extends State<GreenHubDetailsScreen> {
                 _hub.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                   color: _HubColors.text,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -725,13 +729,13 @@ class _GreenHubDetailsScreenState extends State<GreenHubDetailsScreen> {
   Widget _buildBottomActions() {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
             color: MapColors.darkShadow,
             blurRadius: 8,
-            offset: const Offset(0, -2),
+            offset: Offset(0, -2),
           ),
         ],
       ),
@@ -867,216 +871,4 @@ class _HubColors {
   static const text = MapColors.darkText;
   static const muted = MapColors.grayText;
   static const gold = MapColors.mutedGreen;
-}
-
-class _HubIllustrationPainter extends CustomPainter {
-  const _HubIllustrationPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFF9DBBB4), Color(0xFFD8D5B3)],
-        ).createShader(bounds),
-    );
-    _drawSunlight(canvas, size);
-    _drawBuilding(canvas, size);
-    _drawPlants(canvas, size);
-    _drawForeground(canvas, size);
-  }
-
-  void _drawSunlight(Canvas canvas, Size size) {
-    final sunPaint = Paint()..color = const Color(0xFFFFE7AE).withAlpha(150);
-    canvas.drawCircle(
-      Offset(size.width * 0.78, size.height * 0.16),
-      28,
-      sunPaint,
-    );
-
-    final distantTreePaint = Paint()..color = const Color(0xFF456C4C);
-    for (var i = 0; i < 7; i++) {
-      final x = size.width * (0.03 + i * 0.14);
-      canvas.drawCircle(
-        Offset(x, size.height * (0.23 + (i.isEven ? 0 : 0.06))),
-        size.width * 0.07,
-        distantTreePaint,
-      );
-    }
-  }
-
-  void _drawBuilding(Canvas canvas, Size size) {
-    final left = size.width * 0.1;
-    final top = size.height * 0.35;
-    final width = size.width * 0.8;
-    final height = size.height * 0.57;
-
-    final roof = Path()
-      ..moveTo(left - 8, top + 8)
-      ..lineTo(left + width * 0.2, top - size.height * 0.19)
-      ..lineTo(left + width + 10, top - size.height * 0.08)
-      ..lineTo(left + width + 4, top + 16)
-      ..close();
-    canvas.drawPath(roof, Paint()..color = const Color(0xFF364E4A));
-
-    canvas.drawRect(
-      Rect.fromLTWH(left, top, width, height),
-      Paint()..color = const Color(0xFFC7A477),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(left + 6, top + 10, width - 12, height - 12),
-      Paint()..color = const Color(0xFF765F45),
-    );
-
-    final windowPaint = Paint()..color = const Color(0xFF9EC5BD);
-    final windowShade = Paint()..color = const Color(0xFF526D61);
-    for (var i = 0; i < 4; i++) {
-      final x = left + 14 + i * (width - 34) / 4;
-      final window = Rect.fromLTWH(
-        x,
-        top + height * 0.35,
-        width * 0.17,
-        height * 0.47,
-      );
-      canvas.drawRect(window, windowShade);
-      canvas.drawRect(window.deflate(3), windowPaint);
-      canvas.drawLine(
-        Offset(window.center.dx, window.top),
-        Offset(window.center.dx, window.bottom),
-        Paint()
-          ..color = Colors.white.withAlpha(180)
-          ..strokeWidth = 1.2,
-      );
-    }
-
-    final sign = Rect.fromLTWH(
-      left + width * 0.34,
-      top + 12,
-      width * 0.34,
-      height * 0.23,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(sign, const Radius.circular(4)),
-      Paint()..color = const Color(0xFF075638),
-    );
-    _drawText(
-      canvas,
-      'GREEN HUB',
-      Offset(sign.left + 5, sign.top + 5),
-      fontSize: size.width * 0.035,
-      color: Colors.white,
-      weight: FontWeight.w700,
-    );
-    _drawText(
-      canvas,
-      'CENTRAL',
-      Offset(sign.left + sign.width * 0.25, sign.top + sign.height * 0.52),
-      fontSize: size.width * 0.026,
-      color: const Color(0xFFD8F1D8),
-      weight: FontWeight.w600,
-    );
-
-    final door = Rect.fromLTWH(
-      left + width * 0.42,
-      top + height * 0.52,
-      width * 0.19,
-      height * 0.45,
-    );
-    canvas.drawRect(door, Paint()..color = const Color(0xFF435B4B));
-    canvas.drawRect(door.deflate(3), Paint()..color = const Color(0xFF9BC2B6));
-    canvas.drawLine(
-      Offset(door.center.dx, door.top),
-      Offset(door.center.dx, door.bottom),
-      Paint()
-        ..color = const Color(0xFF526B5D)
-        ..strokeWidth = 2,
-    );
-  }
-
-  void _drawPlants(Canvas canvas, Size size) {
-    final potPaint = Paint()..color = const Color(0xFF9B6844);
-    final leafPaints = [
-      Paint()..color = const Color(0xFF34764B),
-      Paint()..color = const Color(0xFF57934E),
-      Paint()..color = const Color(0xFF7AAA55),
-    ];
-    final ground = size.height * 0.91;
-    for (final x in [size.width * 0.08, size.width * 0.91]) {
-      canvas.drawRect(Rect.fromLTWH(x - 9, ground - 15, 18, 19), potPaint);
-      for (var i = 0; i < 5; i++) {
-        final direction = i - 2;
-        final start = Offset(x, ground - 12);
-        final end = Offset(x + direction * 5, ground - 30 - (i.isEven ? 8 : 0));
-        canvas.drawLine(
-          start,
-          end,
-          Paint()
-            ..color = const Color(0xFF416C3B)
-            ..strokeWidth = 2,
-        );
-        canvas.drawOval(
-          Rect.fromCenter(center: end, width: 9, height: 5),
-          leafPaints[i % leafPaints.length],
-        );
-      }
-    }
-    final vinePaint = Paint()
-      ..color = const Color(0xFF39784A)
-      ..strokeWidth = 4;
-    for (var i = 0; i < 5; i++) {
-      final x = size.width * (0.12 + i * 0.045);
-      canvas.drawLine(
-        Offset(x, size.height * 0.19),
-        Offset(x + 9, size.height * 0.45),
-        vinePaint,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x - 2, size.height * (0.27 + i * 0.012)),
-          width: 12,
-          height: 5,
-        ),
-        leafPaints[i % leafPaints.length],
-      );
-    }
-  }
-
-  void _drawForeground(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * 0.92, size.width, size.height * 0.08),
-      Paint()..color = const Color(0xFF7E8068),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * 0.92, size.width, 3),
-      Paint()..color = const Color(0xFFE1D6BA),
-    );
-  }
-
-  void _drawText(
-    Canvas canvas,
-    String text,
-    Offset offset, {
-    required double fontSize,
-    required Color color,
-    required FontWeight weight,
-  }) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          fontSize: fontSize,
-          fontWeight: weight,
-          color: color,
-          letterSpacing: 0.4,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(canvas, offset);
-  }
-
-  @override
-  bool shouldRepaint(covariant _HubIllustrationPainter oldDelegate) => false;
 }

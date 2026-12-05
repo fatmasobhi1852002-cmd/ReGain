@@ -26,17 +26,29 @@ class CategoriesSection extends StatelessWidget {
           onActionTap: onViewAllTap,
         ),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.9,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (final c in categories)
-              CategoryTile(category: c, onTap: () => onCategoryTap?.call(c)),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 12.0;
+            final columns = constraints.maxWidth >= 760 ? 4 : 2;
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final category in categories)
+                  SizedBox(
+                    width: width,
+                    child: CategoryTile(
+                      category: category,
+                      onTap: onCategoryTap == null
+                          ? null
+                          : () => onCategoryTap!(category),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );

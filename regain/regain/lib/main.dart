@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'app.dart';
 import 'core/providers/nav_provider.dart';
 import 'features/scan/provider/scan_provider.dart';
+import 'features/collection/provider/collection_provider.dart';
 import 'features/onboarding/provider/onboarding_provider.dart';
 import 'firebase_options.dart';
 
@@ -18,6 +19,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NavProvider()),
         ChangeNotifierProvider(create: (_) => OnboardingProvider()),
         ChangeNotifierProvider(create: (_) => ScanProvider()),
+        ChangeNotifierProvider(create: (_) => CollectionProvider()),
       ],
       child: const RegainApp(),
     ),

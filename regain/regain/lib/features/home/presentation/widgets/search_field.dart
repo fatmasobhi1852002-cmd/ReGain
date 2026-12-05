@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class SearchField extends StatelessWidget {
-  const SearchField({super.key, this.onChanged, this.onFilterTap});
+  const SearchField({super.key, this.onChanged, this.onSubmitted, this.onFilterTap});
 
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final VoidCallback? onFilterTap;
 
   @override
@@ -30,6 +31,8 @@ class SearchField extends StatelessWidget {
           Expanded(
             child: TextField(
               onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
                 hintText: 'Search recyclables, locations...',
                 hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),

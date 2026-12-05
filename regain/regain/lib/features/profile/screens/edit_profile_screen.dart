@@ -26,6 +26,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   XFile? _pickedImage;
   Uint8List? _pickedBytes;
   String? _photoUrl;
+  String _loadedPhone = '';
+  String _loadedCity = '';
 
   @override
   void initState() {
@@ -51,8 +53,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController.text = user.displayName ?? '';
     _photoUrl = user.photoURL;
 
-    if (mounted) setState(() => _loading = false);
-
     Map<String, dynamic> data = {};
     try {
       final snapshot = await FirebaseFirestore.instance
@@ -66,16 +66,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
 
     if (!mounted) return;
-    final savedName = (data['name'] as String?)?.trim();
-    _nameController.text = savedName != null && savedName.isNotEmpty
-        ? savedName
-        : user.displayName ?? '';
-    _phoneController.text = (data['phone'] as String?) ?? '';
-    _cityController.text = (data['city'] as String?) ?? '';
-    _photoUrl = (data['photoUrl'] as String?)?.trim().isNotEmpty == true
-        ? data['photoUrl'] as String
-        : user.photoURL;
-    if (mounted) setState(() => _loading = false);
+    if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
+      final savedName = data['name'];
+      final savedPhoto = data['photoUrl'];
+      if (savedName is String && savedName.trim().isNotEmpty) {
+        _nameController.text = savedName;
+      }
+      _phoneController.text = data['phone']?.toString() ?? '';
+      _cityController.text = data['city']?.toString() ?? '';
+      _loadedPhone = _phoneController.text.trim();
+      _loadedCity = _cityController.text.trim();
+      if (savedPhoto is String && savedPhoto.trim().isNotEmpty) {
+        _photoUrl = savedPhoto;
+      }
+    }
+    setState(() => _loading = false);
   }
 
   Future<void> _pickImage() async {
@@ -95,7 +100,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading || _saving || !_formKey.currentState!.validate()) return;
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -108,19 +113,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _saving = true);
     try {
       final name = _nameController.text.trim();
-
-      await user.updateDisplayName(name).timeout(
-            const Duration(seconds: 8),
-          );
+      final phone = _phoneController.text.trim();
+      final city = _cityController.text.trim();
 
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
         'name': name,
         'email': user.email,
-        'phone': _phoneController.text.trim(),
-        'city': _cityController.text.trim(),
-        'photoUrl': _photoUrl,
+        if (phone != _loadedPhone) 'phone': phone,
+        if (city != _loadedCity) 'city': city,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true)).timeout(const Duration(seconds: 12));
+
+      String? nameWarning;
+      if (name != user.displayName) {
+        try {
+          await user
+              .updateDisplayName(name)
+              .timeout(const Duration(seconds: 8));
+        } catch (_) {
+          nameWarning =
+              'Profile saved. The sign-in display name could not be updated.';
+        }
+      }
 
       String? photoWarning;
       if (_pickedImage != null && _pickedBytes != null) {
@@ -160,12 +174,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      await user.reload().timeout(const Duration(seconds: 8));
-
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(photoWarning ?? 'Profile updated successfully'),
+          content: Text(
+              photoWarning ?? nameWarning ?? 'Profile updated successfully'),
         ),
       );
       Navigator.pop(context);

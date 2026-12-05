@@ -633,7 +633,7 @@ class _MapScreenState extends State<MapScreen> {
       _showMessage('Select a demo point first.');
       return;
     }
-    final scale = 1.6;
+    const scale = 1.6;
     final x = _mapSize.width * location.x;
     final y = _mapSize.height * location.y;
     _transformationController.value = Matrix4.identity()

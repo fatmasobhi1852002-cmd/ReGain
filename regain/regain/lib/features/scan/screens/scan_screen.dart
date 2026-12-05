@@ -1,9 +1,15 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../data/browser_scan.dart';
+import '../data/scan_workbook.dart';
 import 'item_details_screen.dart';
 import '../theme/scan_colors.dart';
 import '../provider/scan_provider.dart';
@@ -18,6 +24,11 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _lineController;
+  bool _exporting = false;
+  final _webPicker = ImagePicker();
+  Uint8List? _webPhoto;
+  bool _webCapturing = false;
+  String _webStatus = 'Capture a photo to identify the item';
 
   @override
   void initState() {
@@ -41,9 +52,14 @@ class _ScanScreenState extends State<ScanScreen>
     ScanProvider provider,
     ImageSource source,
   ) async {
+    if (kIsWeb) {
+      await _captureWebPhoto(source);
+      return;
+    }
     if (provider.isScanning) return;
 
-    final ok = await provider.scanItem(source: source);
+    final accountId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final ok = await provider.scanItem(source: source, accountId: accountId);
     if (!context.mounted) return;
 
     if (ok) {
@@ -55,6 +71,84 @@ class _ScanScreenState extends State<ScanScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(provider.error!)),
       );
+    }
+  }
+
+  Future<void> _captureWebPhoto(ImageSource source) async {
+    if (_webCapturing) return;
+    setState(() => _webCapturing = true);
+    try {
+      final photo = await _webPicker.pickImage(
+        source: source,
+        preferredCameraDevice: CameraDevice.rear,
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (photo == null) return;
+      final bytes = await photo.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _webPhoto = bytes;
+        _webStatus = 'Analyzing photo…';
+      });
+      try {
+        final result = await classifyBrowserPhoto(bytes);
+        if (!mounted) return;
+        setState(() {
+          if (result == null) {
+            _webStatus = 'No clear item detected. Try a closer photo with a plain background.';
+          } else {
+            final label = result.label;
+            final title = label[0].toUpperCase() + label.substring(1);
+            final score = (result.confidence * 100).round();
+            _webStatus = '$title · $score% confidence\nCheck the packaging to confirm its material.';
+          }
+        });
+      } catch (_) {
+        if (mounted) {
+          setState(() => _webStatus = 'Could not finish analysis. Check your connection and try again.');
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not capture the photo. Check browser access and try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _webCapturing = false);
+    }
+  }
+
+  Future<void> _exportScans(ScanProvider provider) async {
+    if (_exporting) return;
+    final accountId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final records = provider.recordsFor(accountId);
+    if (records.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Scan an item before exporting Excel.')),
+      );
+      return;
+    }
+    setState(() => _exporting = true);
+    try {
+      final file = await createScanWorkbook(records);
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox?;
+      await Share.shareXFiles(
+        [file],
+        subject: 'ReGain recycling scans',
+        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not export the Excel workbook.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
@@ -83,7 +177,17 @@ class _ScanScreenState extends State<ScanScreen>
               const SizedBox(height: 14),
               _buildAlignHint(),
               const SizedBox(height: 12),
-              _buildResultLabel(width, provider),
+              if (kIsWeb)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    _webStatus,
+                    style: const TextStyle(color: Colors.white),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                _buildResultLabel(width, provider),
               const SizedBox(height: 10),
               Expanded(
                 child: Center(
@@ -130,10 +234,7 @@ class _ScanScreenState extends State<ScanScreen>
               fontWeight: FontWeight.w600,
             ),
           ),
-          _circleButton(
-            icon: provider.isFlashOn ? Icons.flash_on : Icons.flash_off,
-            onTap: provider.toggleFlash,
-          ),
+          const SizedBox(width: 46),
         ],
       ),
     );
@@ -161,9 +262,9 @@ class _ScanScreenState extends State<ScanScreen>
         color: Colors.white.withOpacity(0.10),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Row(
+      child: const Row(
         mainAxisSize: MainAxisSize.min,
-        children: const [
+        children: [
           CircleAvatar(radius: 4, backgroundColor: ScanColors.neonGreen),
           SizedBox(width: 8),
           Text(
@@ -242,7 +343,7 @@ class _ScanScreenState extends State<ScanScreen>
                   ],
                   const SizedBox(width: 14),
                   Text(
-                    '${item.confidence.toStringAsFixed(0)}% Confidence',
+                    '${item.confidence.toStringAsFixed(0)}% label confidence',
                     style: const TextStyle(
                       color: ScanColors.primary,
                       fontSize: 13,
@@ -276,7 +377,9 @@ class _ScanScreenState extends State<ScanScreen>
           children: [
             
             Positioned.fill(
-              child: provider.imageFile != null
+              child: _webPhoto != null
+                  ? Image.memory(_webPhoto!, fit: BoxFit.cover)
+                  : provider.imageFile != null
                   ? Image.file(provider.imageFile!, fit: BoxFit.cover)
                   : Center(
                       child: Icon(
@@ -357,9 +460,9 @@ class _ScanScreenState extends State<ScanScreen>
         const Icon(Icons.eco_outlined, color: ScanColors.neonGreen, size: 18),
         const SizedBox(width: 6),
         Text(
-          provider.isAutoScan
-              ? 'Auto-scan enabled • Ready to categorize'
-              : 'Auto-scan disabled • Tap to capture',
+          provider.isScanning
+              ? 'Processing photo…'
+              : 'Tap the camera to capture an item',
           style: const TextStyle(color: Colors.white, fontSize: 14),
         ),
       ],
@@ -379,11 +482,14 @@ class _ScanScreenState extends State<ScanScreen>
             onTap: () => _scan(context, provider, ImageSource.gallery),
           ),
           _cameraButton(context, provider),
-          _sideButton(
-            icon: Icons.flash_on,
-            label: 'Flash',
-            onTap: provider.toggleFlash,
-          ),
+          if (kIsWeb)
+            const SizedBox(width: 52)
+          else
+            _sideButton(
+              icon: Icons.table_view_outlined,
+              label: _exporting ? 'Exporting…' : 'Excel',
+              onTap: () => _exportScans(provider),
+            ),
         ],
       ),
     );

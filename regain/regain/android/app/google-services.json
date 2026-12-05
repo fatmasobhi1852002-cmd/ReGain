@@ -12,7 +12,20 @@
           "package_name": "com.regain.regain"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "375786108594-popn2ur0gahgek22s50tdh1iihkbmpm0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.regain.regain",
+            "certificate_hash": "3d13116c8a540db20f6261536145dd27b15e89a3"
+          }
+        },
+        {
+          "client_id": "375786108594-m6urgt0p956lb2v646a7r2l0tsanrnti.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAIgbcvWzfOUwZ8PaZbUlEFZIu7UANGbMU"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "375786108594-m6urgt0p956lb2v646a7r2l0tsanrnti.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "375786108594-nm3rq0elgto4t1p9l19nmm6n3lkq0jvr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.regain.regain"
+              }
+            }
+          ]
         }
       }
     }

@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+enum SocialProvider { google, facebook, apple }
 
 class AuthProvider extends ChangeNotifier {
   bool _loading = false;
@@ -15,6 +19,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> _run(Future<void> Function() action) async {
+    if (_loading) return false;
     _loading = true;
     _error = null;
     notifyListeners();
@@ -49,6 +54,18 @@ class AuthProvider extends ChangeNotifier {
           case 'requires-recent-login':
             _error = 'Please sign in again before changing your password';
             break;
+          case 'operation-not-allowed':
+            _error = 'This sign-in provider is not enabled for ReGain.';
+            break;
+          case 'account-exists-with-different-credential':
+            _error =
+                'Sign in with the method you originally used for this email.';
+            break;
+          case 'popup-closed-by-user':
+          case 'web-context-canceled':
+          case 'sign-in-cancelled':
+            _error = 'Sign-in was cancelled.';
+            break;
           default:
             _error = e.message ?? 'Authentication failed';
         }
@@ -66,6 +83,73 @@ class AuthProvider extends ChangeNotifier {
           email: email,
           password: password,
         );
+      });
+
+  Future<bool> signInWithSocial(SocialProvider provider) => _run(() async {
+        final auth = FirebaseAuth.instance;
+        final UserCredential credential;
+        switch (provider) {
+          case SocialProvider.google:
+            if (kIsWeb) {
+              credential = await auth.signInWithPopup(GoogleAuthProvider());
+            } else {
+              final account = await GoogleSignIn().signIn();
+              if (account == null) {
+                throw FirebaseAuthException(code: 'sign-in-cancelled');
+              }
+              final tokens = await account.authentication;
+              credential = await auth.signInWithCredential(
+                GoogleAuthProvider.credential(
+                  idToken: tokens.idToken,
+                  accessToken: tokens.accessToken,
+                ),
+              );
+            }
+          case SocialProvider.facebook:
+            if (kIsWeb) {
+              credential = await auth.signInWithPopup(FacebookAuthProvider());
+            } else {
+              if (!const bool.fromEnvironment('FACEBOOK_NATIVE_ENABLED')) {
+                throw FirebaseAuthException(code: 'operation-not-allowed');
+              }
+              final result = await FacebookAuth.instance.login();
+              final token = result.accessToken;
+              if (result.status == LoginStatus.cancelled) {
+                throw FirebaseAuthException(code: 'sign-in-cancelled');
+              }
+              if (result.status != LoginStatus.success || token == null) {
+                throw FirebaseAuthException(
+                  code: 'facebook-sign-in-failed',
+                  message: 'Facebook sign-in failed. Please try again.',
+                );
+              }
+              credential = await auth.signInWithCredential(
+                FacebookAuthProvider.credential(token.token),
+              );
+            }
+          case SocialProvider.apple:
+            final apple = AppleAuthProvider()
+              ..addScope('email')
+              ..addScope('name');
+            credential = kIsWeb
+                ? await auth.signInWithPopup(apple)
+                : await auth.signInWithProvider(apple);
+        }
+        final user = credential.user;
+        if (user == null) return;
+        final firestore = FirebaseFirestore.instance;
+        final profile = firestore.collection('users').doc(user.uid);
+        await firestore.runTransaction((transaction) async {
+          if ((await transaction.get(profile)).exists) return;
+          transaction.set(profile, {
+            'name': user.displayName ?? '',
+            'email': user.email ?? '',
+            'phone': '',
+            'city': '',
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        });
       });
 
   Future<bool> signUp(String name, String email, String password) =>

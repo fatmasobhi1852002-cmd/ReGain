@@ -2,11 +2,61 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(data) {
+      return signedIn() && data.userId == request.auth.uid;
+    }
+
     match /users/{uid} {
       allow read, create, update: if request.auth != null
                                   && request.auth.uid == uid;
       allow delete: if request.auth != null
                     && request.auth.uid == uid;
+    }
+
+    match /recycling_centers/{centerId} {
+      allow read: if true;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+    }
+
+    match /orders/{orderId} {
+      allow read: if owns(resource.data);
+      allow create: if owns(request.resource.data)
+        && request.resource.data.keys().hasAll(['userId', 'productId', 'quantity', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['userId', 'productId', 'quantity', 'status', 'createdAt'])
+        && request.resource.data.productId is string
+        && request.resource.data.productId.matches('^[a-z0-9-]+$')
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity > 0
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /reviews/{reviewId} {
+      function validReview() {
+        let review = request.resource.data;
+        return review.keys().hasAll(['userId', 'centerId', 'rating', 'comment', 'updatedAt'])
+          && review.keys().hasOnly(['userId', 'centerId', 'rating', 'comment', 'updatedAt'])
+          && review.centerId is string
+          && review.centerId.matches('^[a-z0-9-]+$')
+          && exists(/databases/$(database)/documents/recycling_centers/$(review.centerId))
+          && review.rating is int && review.rating >= 1 && review.rating <= 5
+          && review.comment is string && review.comment.size() <= 1000
+          && review.updatedAt == request.time;
+      }
+
+      allow read: if signedIn();
+      allow create: if owns(request.resource.data) && validReview();
+      allow update: if owns(resource.data) && owns(request.resource.data)
+        && request.resource.data.centerId == resource.data.centerId && validReview();
+      allow delete: if owns(resource.data);
     }
   }
 }

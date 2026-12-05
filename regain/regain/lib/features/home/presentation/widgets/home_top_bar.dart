@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_logo.dart';
 
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key, this.onBellTap, this.onAvatarTap});
@@ -11,32 +12,7 @@ class HomeTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(Icons.eco, color: AppColors.primary),
-        ),
-        const SizedBox(width: 10),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ReGain',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-                height: 1.1,
-              ),
-            ),
-            Text('Home',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
-          ],
-        ),
+        const Flexible(child: AppBrand(section: 'Home', logoSize: 40)),
         const Spacer(),
         IconButton(
           onPressed: onBellTap,
