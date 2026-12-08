@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -23,7 +23,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _cityController = TextEditingController();
   bool _loading = true;
   bool _saving = false;
-  XFile? _pickedImage;
+  bool _picking = false;
+  Uint8List? _savedBytes;
   Uint8List? _pickedBytes;
   String? _photoUrl;
   String _loadedPhone = '';
@@ -69,6 +70,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (FirebaseAuth.instance.currentUser?.uid == user.uid) {
       final savedName = data['name'];
       final savedPhoto = data['photoUrl'];
+      final avatar = data['avatar'];
+      _savedBytes = avatar is Blob ? avatar.bytes : null;
       if (savedName is String && savedName.trim().isNotEmpty) {
         _nameController.text = savedName;
       }
@@ -84,23 +87,44 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickImage() async {
-    final image = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-      maxWidth: 1200,
-    );
-    if (image == null) return;
-
-    final bytes = await image.readAsBytes();
-    if (!mounted) return;
-    setState(() {
-      _pickedImage = image;
-      _pickedBytes = bytes;
-    });
+    if (_picking || _saving) return;
+    setState(() => _picking = true);
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 320,
+        maxHeight: 320,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      // Firestore documents are limited to 1 MiB, including other fields.
+      if (bytes.length > 450 * 1024) {
+        throw const FormatException('The profile photo is too large');
+      }
+      final codec = await ui.instantiateImageCodec(bytes);
+      try {
+        final frame = await codec.getNextFrame();
+        frame.image.dispose();
+      } finally {
+        codec.dispose();
+      }
+      if (mounted) setState(() => _pickedBytes = bytes);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Could not open this photo. Choose another image.')),
+      );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
   }
 
   Future<void> _saveProfile() async {
-    if (_loading || _saving || !_formKey.currentState!.validate()) return;
+    if (_loading || _picking || _saving || !_formKey.currentState!.validate()) {
+      return;
+    }
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -118,6 +142,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
         'name': name,
+        if (_pickedBytes case final bytes?) 'avatar': Blob(bytes),
         'email': user.email,
         if (phone != _loadedPhone) 'phone': phone,
         if (city != _loadedCity) 'city': city,
@@ -136,49 +161,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      String? photoWarning;
-      if (_pickedImage != null && _pickedBytes != null) {
-        try {
-          final reference = FirebaseStorage.instance
-              .ref()
-              .child('profile_images')
-              .child('${user.uid}.jpg');
-
-          await reference
-              .putData(
-                _pickedBytes!,
-                SettableMetadata(contentType: 'image/jpeg'),
-              )
-              .timeout(const Duration(seconds: 20));
-
-          final photoUrl = await reference
-              .getDownloadURL()
-              .timeout(const Duration(seconds: 8));
-
-          await user
-              .updatePhotoURL(photoUrl)
-              .timeout(const Duration(seconds: 8));
-
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .set({'photoUrl': photoUrl}, SetOptions(merge: true)).timeout(
-                  const Duration(seconds: 12));
-
-          _photoUrl = photoUrl;
-        } on FirebaseException catch (error) {
-          photoWarning =
-              'Details saved, but photo failed: ${error.message ?? error.code}';
-        } catch (_) {
-          photoWarning = 'Details saved, but the photo upload timed out';
-        }
-      }
-
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              photoWarning ?? nameWarning ?? 'Profile updated successfully'),
+          content: Text(nameWarning ?? 'Profile updated successfully'),
         ),
       );
       Navigator.pop(context);
@@ -210,11 +196,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final imageProvider = _pickedBytes != null
-        ? MemoryImage(_pickedBytes!)
-        : _photoUrl != null && _photoUrl!.isNotEmpty
-            ? NetworkImage(_photoUrl!)
-            : null;
+    final bytes = _pickedBytes ?? _savedBytes;
+    final ImageProvider? imageProvider;
+    if (bytes != null) {
+      imageProvider = MemoryImage(bytes);
+    } else {
+      final url = _photoUrl;
+      imageProvider = url != null && url.isNotEmpty ? NetworkImage(url) : null;
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7FBF7),
@@ -269,11 +258,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 child: CircleAvatar(
                                   radius: 62,
                                   backgroundColor: const Color(0xFFCFE8D4),
-                                  backgroundImage:
-                                      imageProvider as ImageProvider<Object>?,
+                                  backgroundImage: imageProvider,
+                                  onBackgroundImageError:
+                                      imageProvider == null ? null : (_, __) {},
                                   child: imageProvider == null
                                       ? Text(
-                                          _nameController.text.isEmpty
+                                          _nameController.text.trim().isEmpty
                                               ? '?'
                                               : _nameController.text
                                                   .trim()[0]
@@ -296,7 +286,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   elevation: 4,
                                   child: InkWell(
                                     customBorder: const CircleBorder(),
-                                    onTap: _pickImage,
+                                    onTap:
+                                        _picking || _saving ? null : _pickImage,
                                     child: const SizedBox(
                                       width: 44,
                                       height: 44,
@@ -313,7 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           const SizedBox(height: 12),
                           TextButton.icon(
-                            onPressed: _pickImage,
+                            onPressed: _picking || _saving ? null : _pickImage,
                             icon: const Icon(Icons.photo_library_outlined,
                                 size: 18),
                             label: const Text(

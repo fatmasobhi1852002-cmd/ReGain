@@ -45,13 +45,9 @@ android {
 
         applicationId "com.regain.regain"
         manifestPlaceholders.facebookAppId =
-            localProperties.getProperty('facebook.app.id') ?: ''
+            localProperties.getProperty('facebook.app.id') ?: System.getenv('FACEBOOK_APP_ID') ?: ''
         manifestPlaceholders.facebookClientToken =
-            localProperties.getProperty('facebook.client.token') ?: ''
-        manifestPlaceholders.facebookAppId =
-            localProperties.getProperty('facebook.app.id') ?: ''
-        manifestPlaceholders.facebookClientToken =
-            localProperties.getProperty('facebook.client.token') ?: ''
+            localProperties.getProperty('facebook.client.token') ?: System.getenv('FACEBOOK_CLIENT_TOKEN') ?: ''
 
         minSdkVersion 21
         targetSdkVersion flutter.targetSdkVersion

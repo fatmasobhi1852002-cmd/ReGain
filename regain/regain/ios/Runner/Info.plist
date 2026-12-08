@@ -29,7 +29,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ReGain uses your location when you request directions to a recycling point.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ReGain can scan an item from a photo you choose.</string>
+	<string>ReGain lets you choose a profile photo or scan an item from your photo library.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

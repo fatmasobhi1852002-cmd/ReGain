@@ -78,6 +78,21 @@ class _SignUpViewState extends State<_SignUpView> {
     super.dispose();
   }
 
+  Future<void> _signInWithFacebook() async {
+    FocusScope.of(context).unfocus();
+    final provider = context.read<AuthProvider>();
+    final ok = await provider.signInWithSocial(SocialProvider.facebook);
+    if (!mounted) return;
+    if (ok) {
+      context.read<NavProvider>().reset();
+      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.shell, (_) => false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(provider.error ?? 'Something went wrong')),
+      );
+    }
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     final valid = _formKey.currentState!.validate();
@@ -399,7 +414,14 @@ class _SignUpViewState extends State<_SignUpView> {
                     const SizedBox(width: 18),
                     _socialButton(Icons.apple, 26, Colors.black),
                     const SizedBox(width: 18),
-                    _socialButton(Icons.facebook, 26, const Color(0xFF1877F2)),
+                    _socialButton(
+                      Icons.facebook,
+                      26,
+                      const Color(0xFF1877F2),
+                      onTap: context.watch<AuthProvider>().isLoading
+                          ? null
+                          : _signInWithFacebook,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -473,9 +495,14 @@ class _SignUpViewState extends State<_SignUpView> {
     );
   }
 
-  Widget _socialButton(IconData icon, double size, Color color) {
+  Widget _socialButton(
+    IconData icon,
+    double size,
+    Color color, {
+    VoidCallback? onTap,
+  }) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       borderRadius: BorderRadius.circular(30),
       child: Container(
         width: 52,

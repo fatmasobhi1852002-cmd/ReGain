@@ -110,7 +110,10 @@ class AuthProvider extends ChangeNotifier {
               credential = await auth.signInWithPopup(FacebookAuthProvider());
             } else {
               if (!const bool.fromEnvironment('FACEBOOK_NATIVE_ENABLED')) {
-                throw FirebaseAuthException(code: 'operation-not-allowed');
+                throw FirebaseAuthException(
+                  code: 'facebook-not-configured',
+                  message: 'Facebook sign-in is unavailable in this build.',
+                );
               }
               final result = await FacebookAuth.instance.login();
               final token = result.accessToken;

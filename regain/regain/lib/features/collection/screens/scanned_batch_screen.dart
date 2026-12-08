@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -12,6 +13,7 @@ class ScannedBatchScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = entry.item;
+    final droppedOff = context.watch<CollectionProvider>().isDroppedOff(entry);
     return Scaffold(
       appBar: AppBar(title: const Text('Item Details')),
       body: ListView(
@@ -45,9 +47,10 @@ class ScannedBatchScreen extends StatelessWidget {
                   title: const Text('Estimated Ecological Impact'),
                   subtitle: Text('${item.co2Offset} kg CO₂'),
                 ),
-                const ListTile(
-                  leading: Icon(Icons.pending_actions),
-                  title: Text('Pending drop-off verification'),
+                ListTile(
+                  leading: const Icon(Icons.pending_actions),
+                  title: Text(
+                      droppedOff ? 'Drop-off recorded' : 'Awaiting drop-off'),
                 ),
               ],
             ),

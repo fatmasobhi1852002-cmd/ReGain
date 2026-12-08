@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/data/mock_data.dart';
 import '../../../core/navigation/app_tab_navigation.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -29,12 +28,23 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _profile(
       BuildContext context, User? account, Map<String, dynamic> data) {
-    const impact = MockData.user;
+    final reported = data['reportedRecycling'];
+    final impact = reported is Map ? reported : const {};
+    final recycled = impact['items'] as int? ?? 0;
+    final estimatedPoints = impact['estimatedPoints'] as int? ?? 0;
+    final dropOffs = impact['dropOffs'] as int? ?? 0;
     final name = _value(
         data['name'],
         _value(account?.displayName,
             account?.email?.split('@').first ?? 'Recycler'));
     final photo = _value(data['photoUrl'], account?.photoURL ?? '');
+    final avatar = data['avatar'];
+    final ImageProvider? profileImage;
+    if (avatar is Blob) {
+      profileImage = MemoryImage(avatar.bytes);
+    } else {
+      profileImage = photo.isEmpty ? null : NetworkImage(photo);
+    }
     final saved = data['savedLocations'];
     final locations =
         saved is List ? saved.whereType<String>().toList() : <String>[];
@@ -79,9 +89,9 @@ class ProfileScreen extends StatelessWidget {
                     child: CircleAvatar(
                       radius: 39,
                       backgroundColor: AppColors.mint,
-                      foregroundImage:
-                          photo.isEmpty ? null : NetworkImage(photo),
-                      onForegroundImageError: photo.isEmpty ? null : (_, __) {},
+                      foregroundImage: profileImage,
+                      onForegroundImageError:
+                          profileImage == null ? null : (_, __) {},
                       child: Text(name.characters.first.toUpperCase(),
                           style: const TextStyle(
                               fontSize: 26, fontWeight: FontWeight.bold)),
@@ -96,12 +106,6 @@ class ProfileScreen extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: AppColors.textGrey)),
                   const SizedBox(height: 8),
-                  Chip(
-                    label: Text('Eco Champion · Tier ${impact.tier}'),
-                    backgroundColor: AppColors.goldSoft,
-                    side: BorderSide.none,
-                  ),
-                  const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
@@ -109,11 +113,10 @@ class ProfileScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
-                        _stat(context, impact.itemsRecycled, 'Recycled',
-                            AppColors.primary),
-                        _stat(context, impact.points, 'Points',
+                        _stat(context, recycled, 'Recycled', AppColors.primary),
+                        _stat(context, estimatedPoints, 'Est. Points',
                             AppColors.goldDark),
-                        _stat(context, impact.dropOffs, 'Drop-offs',
+                        _stat(context, dropOffs, 'Drop-offs',
                             AppColors.primaryDark),
                       ],
                     ),

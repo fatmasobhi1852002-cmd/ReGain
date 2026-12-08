@@ -1,0 +1,57 @@
+name: Build iOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: regain/regain
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.16.9 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build iPhone app
+        env:
+          FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
+          FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+        run: |
+          flutter pub get
+          args=(--release --no-codesign)
+          if [[ -n "$FACEBOOK_APP_ID" || -n "$FACEBOOK_CLIENT_TOKEN" ]]; then
+            if [[ ! "$FACEBOOK_APP_ID" =~ ^[0-9]+$ || -z "$FACEBOOK_CLIENT_TOKEN" ]]; then
+              echo "::error::Configure both the Facebook App ID and client token."
+              exit 1
+            fi
+            plist=ios/Runner/Info.plist
+            /usr/libexec/PlistBuddy -c "Add :FacebookAppID string $FACEBOOK_APP_ID" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :FacebookClientToken string $FACEBOOK_CLIENT_TOKEN" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :FacebookDisplayName string ReGain" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :FacebookAutoLogAppEventsEnabled bool false" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$plist"
+            /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string fb$FACEBOOK_APP_ID" "$plist"
+            args+=(--dart-define=FACEBOOK_NATIVE_ENABLED=true)
+          fi
+          flutter build ios "${args[@]}"
+          ditto -c -k --keepParent build/ios/iphoneos/Runner.app ReGain-iOS-unsigned.zip
+
+      - name: Save unsigned iPhone build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReGain-iOS-unsigned
+          path: regain/regain/ReGain-iOS-unsigned.zip
+          if-no-files-found: error
